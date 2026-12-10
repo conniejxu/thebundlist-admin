@@ -9,7 +9,7 @@
 .bundlist-size__chip:hover{border-color:currentColor}
 .bundlist-size__chip:focus-visible,.bundlist-kit button:focus-visible,.bundlist-kit select:focus-visible{outline:2px solid var(--bundlist-accent);outline-offset:2px}
 .bundlist-size__chip[aria-pressed="true"]{background:var(--bundlist-accent);border-color:var(--bundlist-accent);color:var(--bundlist-on-accent)}
-.bundlist-size__chip[disabled]{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.bundlist-size__chip[disabled]{opacity:.45;cursor:not-allowed}
 .bundlist-size__chip small{font-size:.72em;text-decoration:none;display:block}
 .bundlist-size__note{margin:.6em 0 0;font-size:.88em;opacity:.75;text-wrap:balance}
 .bundlist-size__status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
