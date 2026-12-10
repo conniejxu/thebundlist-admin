@@ -1,0 +1,60 @@
+{%- comment -%} Product page block: pick a pet size once and every part of the bundle switches to it. Place it above the theme's size pickers. {%- endcomment -%}
+{%- assign bundlist_map = product.metafields.bundlist.size_map.value -%}
+{%- if product and bundlist_map.sizes.size > 0 -%}
+  <div class="bundlist-size bundlist-size--{{ block.settings.shape }}"
+    style="--bundlist-accent:{{ block.settings.accent }};--bundlist-on-accent:{{ block.settings.on_accent }}"
+    data-remember="{{ block.settings.remember }}"
+    data-soldout="{{ block.settings.soldout | default: 'Sold out' | escape }}"
+    {{ block.shopify_attributes }}>
+    {%- if block.settings.heading != blank -%}
+      <p class="bundlist-size__heading">{{ block.settings.heading | escape }}</p>
+    {%- endif -%}
+    <div class="bundlist-size__chips" role="group" aria-label="{{ block.settings.heading | default: 'Pet size' | escape }}"></div>
+    {%- if block.settings.note != blank -%}
+      <p class="bundlist-size__note">{{ block.settings.note | escape }}</p>
+    {%- endif -%}
+    <p class="bundlist-size__status" role="status" aria-live="polite"></p>
+    <script type="application/json" data-bundlist-size>
+      {
+        "sizes": {{ bundlist_map.sizes | json }},
+        "options": {{ product.options | json }},
+        "variants": [
+          {%- for v in product.variants -%}
+            { "id": {{ v.id }}, "available": {{ v.available | json }}, "options": {{ v.options | json }} }{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      }
+    </script>
+  </div>
+  <link rel="stylesheet" href="{{ 'bundlist.css' | asset_url }}">
+  <script src="{{ 'bundlist.js' | asset_url }}" defer></script>
+{%- elsif request.design_mode -%}
+  <div class="bundlist-hint" {{ block.shopify_attributes }}>
+    Pet sizes show here on bundles that have a size map. Set one up in The Bundlist app.
+  </div>
+  <link rel="stylesheet" href="{{ 'bundlist.css' | asset_url }}">
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Pet size picker",
+  "target": "section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Pick your pet's size" },
+    { "type": "text", "id": "note", "label": "Note under the sizes", "default": "Every part switches to match. You can still change any one." },
+    {
+      "type": "select", "id": "shape", "label": "Shape", "default": "pill",
+      "options": [
+        { "value": "pill", "label": "Pill" },
+        { "value": "soft", "label": "Soft corners" },
+        { "value": "square", "label": "Square" }
+      ]
+    },
+    { "type": "color", "id": "accent", "label": "Selected color", "default": "#1F1F1F" },
+    { "type": "color", "id": "on_accent", "label": "Selected text color", "default": "#FFFFFF" },
+    { "type": "checkbox", "id": "remember", "label": "Remember the size on other bundles", "default": true, "info": "Kept on the shopper's own device only." },
+    { "type": "text", "id": "soldout", "label": "Sold out label", "default": "Sold out" }
+  ]
+}
+{% endschema %}

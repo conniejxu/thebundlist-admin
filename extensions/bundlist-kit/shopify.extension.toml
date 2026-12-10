@@ -1,0 +1,16 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "Bundlist kit pricing"
+handle = "bundlist-kit"
+type = "function"
+description = "Groups the items a shopper picked for a build-your-own kit into one bundle at the kit price."
+
+  [[extensions.targeting]]
+  target = "cart.transform.run"
+  input_query = "src/cart_transform_run.graphql"
+  export = "cart-transform-run"
+
+  [extensions.build]
+  command = ""
+  path = "dist/function.wasm"

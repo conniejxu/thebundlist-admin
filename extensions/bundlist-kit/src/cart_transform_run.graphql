@@ -1,0 +1,33 @@
+query CartTransformRunInput {
+  presentmentCurrencyRate
+  cartTransform {
+    kits: metafield(namespace: "bundlist", key: "kits") {
+      jsonValue
+    }
+  }
+  cart {
+    lines {
+      id
+      quantity
+      kit: attribute(key: "_bundlist_kit") {
+        value
+      }
+      cost {
+        amountPerQuantity {
+          amount
+        }
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+          product {
+            kits: metafield(namespace: "bundlist", key: "kits") {
+              jsonValue
+            }
+          }
+        }
+      }
+    }
+  }
+}

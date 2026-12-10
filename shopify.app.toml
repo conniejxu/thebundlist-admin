@@ -1,0 +1,30 @@
+# The Bundlist (public app). Deploy from this folder with: npx -y @shopify/cli@latest app deploy --allow-updates
+# Dev Dashboard app 458237706241 in the public Developist organization (252383050), created Dec 9, 2026.
+client_id = "1e86451679ac0598dfcb00e49cc7d984"
+name = "The Bundlist"
+handle = "the-bundlist"
+application_url = "https://conniejxu.github.io/thebundlist-admin/"
+embedded = true
+
+[access_scopes]
+# write_products: make the bundle products, set their prices, photos, and the app's own metafields.
+# write_cart_transforms: switch on the kit price function. No customer or order data is read.
+scopes = "read_products,write_products,read_cart_transforms,write_cart_transforms"
+use_legacy_install_flow = false
+
+[auth]
+# Required by the CLI. The app signs in by token exchange, so this address is never redirected to.
+redirect_urls = [ "https://conniejxu.github.io/thebundlist-admin/" ]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/bundlist/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled", "app_subscriptions/update" ]
+  uri = "https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/bundlist/webhooks"
+
+[build]

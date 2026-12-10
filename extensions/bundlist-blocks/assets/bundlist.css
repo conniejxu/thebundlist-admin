@@ -1,0 +1,40 @@
+/* The Bundlist storefront blocks. Type and base colors come from the theme. */
+.bundlist-hint{padding:12px 14px;border:1px dashed currentColor;border-radius:8px;font-size:.9em;opacity:.75}
+.bundlist-size,.bundlist-kit{--bundlist-radius:999px;--bundlist-line:color-mix(in srgb,currentColor 22%,transparent);font:inherit;color:inherit;margin:0 0 1.25em}
+.bundlist-size--soft,.bundlist-kit--soft{--bundlist-radius:10px}
+.bundlist-size--square,.bundlist-kit--square{--bundlist-radius:0}
+.bundlist-size__heading{margin:0 0 .5em;font-weight:600}
+.bundlist-size__chips{display:flex;flex-wrap:wrap;gap:8px}
+.bundlist-size__chip{font:inherit;color:inherit;background:transparent;border:1px solid var(--bundlist-line);border-radius:var(--bundlist-radius);padding:.55em 1.1em;min-height:44px;cursor:pointer;line-height:1.2;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;transition:background-color .15s,border-color .15s,color .15s}
+.bundlist-size__chip:hover{border-color:currentColor}
+.bundlist-size__chip:focus-visible,.bundlist-kit button:focus-visible,.bundlist-kit select:focus-visible{outline:2px solid var(--bundlist-accent);outline-offset:2px}
+.bundlist-size__chip[aria-pressed="true"]{background:var(--bundlist-accent);border-color:var(--bundlist-accent);color:var(--bundlist-on-accent)}
+.bundlist-size__chip[disabled]{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.bundlist-size__chip small{font-size:.72em;text-decoration:none;display:block}
+.bundlist-size__note{margin:.6em 0 0;font-size:.88em;opacity:.75;text-wrap:balance}
+.bundlist-size__status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.bundlist-kit__heading{margin:0 0 .75em;text-wrap:balance}
+.bundlist-kit__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(min-width:750px){.bundlist-kit__grid{grid-template-columns:repeat(var(--bundlist-columns,3),minmax(0,1fr));gap:18px}}
+.bundlist-kit__card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bundlist-kit__card[data-picked="true"] .bundlist-kit__img{outline:2px solid var(--bundlist-accent);outline-offset:2px}
+.bundlist-kit__img{aspect-ratio:1;width:100%;object-fit:cover;border-radius:min(var(--bundlist-radius),14px);background:color-mix(in srgb,currentColor 6%,transparent);display:block}
+.bundlist-kit__name{margin:0;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.bundlist-kit__each{margin:0;font-size:.9em;opacity:.75}
+.bundlist-kit select{font:inherit;color:inherit;background:transparent;border:1px solid var(--bundlist-line);border-radius:min(var(--bundlist-radius),10px);padding:.5em .6em;min-height:44px;width:100%}
+.bundlist-kit__pick{margin-top:auto;display:flex;align-items:center;border:1px solid var(--bundlist-line);border-radius:var(--bundlist-radius);overflow:hidden;min-height:44px}
+.bundlist-kit__pick button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-width:44px;min-height:44px;padding:0 .9em}
+.bundlist-kit__pick button.bundlist-kit__add{flex:1;font-weight:600}
+.bundlist-kit__pick button[disabled]{opacity:.4;cursor:not-allowed}
+.bundlist-kit__qty{flex:1;text-align:center;font-weight:600}
+.bundlist-kit__bar{position:sticky;bottom:12px;z-index:2;margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--bundlist-line);border-radius:min(var(--bundlist-radius),16px);background:var(--bundlist-bar,#fff);color:var(--bundlist-bar-ink,#1f1f1f);box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.bundlist-kit__sum{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bundlist-kit__progress{font-weight:600}
+.bundlist-kit__price s{opacity:.6;margin-right:.4em}
+.bundlist-kit__go{font:inherit;font-weight:600;color:var(--bundlist-on-accent);background:var(--bundlist-accent);border:0;border-radius:var(--bundlist-radius);padding:.8em 1.4em;min-height:48px;cursor:pointer;flex:1 1 180px}
+.bundlist-kit__go[disabled]{opacity:.5;cursor:not-allowed}
+.bundlist-kit__error{margin:.6em 0 0;color:#b42318;min-height:1em}
+.bundlist-kit__error:empty{display:none}
+.bundlist-hide-form form[action*="/cart/add"]:not(.bundlist-keep),.bundlist-hide-form product-form,.bundlist-hide-form .product-form__quantity,.bundlist-hide-form variant-selects,.bundlist-hide-form variant-radios{display:none!important}
+@media(prefers-reduced-motion:reduce){.bundlist-size__chip{transition:none}}
