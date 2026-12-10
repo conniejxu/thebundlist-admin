@@ -64,6 +64,10 @@
   .values .check:has(input:checked){background:var(--ink);border-color:var(--ink);color:#fff}
   .values .check:has(input:focus-visible){outline:2px solid #005bd3;outline-offset:2px}
   .opt{margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  button.chip{min-height:28px;padding:2px 11px;border-radius:999px;border:1px solid #c9cccf;font-size:13px;font-weight:400;background:#fff}
+  button.chip:hover{border-color:var(--ink)}
+  button.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
   .opt b{font-size:13px}
   .radio{display:grid;gap:6px;margin:8px 0}
   .radio label{display:flex;gap:8px;align-items:center;margin:0;font-weight:400}
@@ -404,8 +408,14 @@ function sizesView() {
     table.appendChild(h('tr', null,
       h('td', { 'data-label': 'Pet size' }, h('input', { type: 'text', maxlength: 30, value: row.label, 'aria-label': 'Pet size name', oninput: function (e) { row.label = e.target.value; } })),
       view.options.map(function (o) {
-        return h('td', { 'data-label': o.name }, h('select', { 'aria-label': o.name + ' for ' + row.label, onchange: function (e) { if (e.target.value) row.picks[o.name] = e.target.value; else delete row.picks[o.name]; } },
-          [h('option', { value: '', text: 'Not set' })].concat(o.values.map(function (v) { return h('option', { value: v, text: v, selected: row.picks[o.name] === v }); }))));
+        // Chips, not a menu: one tap sets the size, a second tap clears it.
+        return h('td', { 'data-label': o.name }, h('div', { class: 'chips', role: 'group', 'aria-label': o.name + ' for ' + row.label },
+          o.values.map(function (v) {
+            return h('button', { type: 'button', class: 'chip', 'aria-pressed': row.picks[o.name] === v ? 'true' : 'false', text: v, onclick: function () {
+              if (row.picks[o.name] === v) delete row.picks[o.name]; else row.picks[o.name] = v;
+              draw();
+            } });
+          })));
       }),
       h('td', null, h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { view.rows = view.rows.filter(function (x) { return x !== row; }); draw(); } }))));
   });
