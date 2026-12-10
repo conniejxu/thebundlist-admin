@@ -82,7 +82,7 @@ export function cartTransformRun(input) {
       const md = l.merchandise, each = l.quantity / count;
       const name = String((md.product && md.product.title) || "").trim();
       const variant = String(md.title || "").trim();
-      const label = variant && variant !== "Default Title" ? name + " (" + variant + ")" : name;
+      const label = variant && variant !== "Default Title" && variant !== name ? name + " (" + variant + ")" : name;
       return label ? (each > 1 ? each + " x " + label : label) : "";
     }).filter(Boolean);
     if (picks.length) op.attributes = [{ key: "Includes", value: picks.join(", ").slice(0, 480) }];
