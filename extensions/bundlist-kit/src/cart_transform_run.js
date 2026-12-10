@@ -77,6 +77,15 @@ export function cartTransformRun(input) {
       parentVariantId: kit.v,
     };
     if (typeof kit.t === "string" && kit.t) op.title = kit.t.slice(0, 120);
+    // Show the shopper what they picked, because the merged line only carries the kit's name.
+    const picks = group.lines.map((l) => {
+      const md = l.merchandise, each = l.quantity / count;
+      const name = String((md.product && md.product.title) || "").trim();
+      const variant = String(md.title || "").trim();
+      const label = variant && variant !== "Default Title" ? name + " (" + variant + ")" : name;
+      return label ? (each > 1 ? each + " x " + label : label) : "";
+    }).filter(Boolean);
+    if (picks.length) op.attributes = [{ key: "Includes", value: picks.join(", ").slice(0, 480) }];
     if (percent > 0) op.price = { percentageDecrease: { value: percent } };
     operations.push({ linesMerge: op });
   }

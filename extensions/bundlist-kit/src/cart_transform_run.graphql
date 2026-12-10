@@ -21,7 +21,9 @@ query CartTransformRunInput {
         __typename
         ... on ProductVariant {
           id
+          title
           product {
+            title
             kits: metafield(namespace: "bundlist", key: "kits") {
               jsonValue
             }
