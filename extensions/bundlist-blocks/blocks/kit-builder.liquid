@@ -13,6 +13,8 @@
     data-t-progress="{{ block.settings.t_progress | default: '[picked] of [count] picked' | escape }}"
     data-t-more="{{ block.settings.t_more | default: 'Pick [left] more' | escape }}"
     data-t-soldout="{{ block.settings.t_soldout | default: 'Sold out' | escape }}"
+    data-t-save="{{ block.settings.t_save | default: 'You save [amount]' | escape }}"
+    data-t-deal="{{ block.settings.t_deal | default: '[percent]% off when you pick [count]' | escape }}"
     {{ block.shopify_attributes }}>
     {%- if block.settings.heading != blank -%}
       <h2 class="bundlist-kit__heading">{{ block.settings.heading | escape }}</h2>
@@ -67,7 +69,9 @@
     { "type": "text", "id": "t_button", "label": "Cart button", "default": "Add kit to cart" },
     { "type": "text", "id": "t_progress", "label": "Progress wording", "default": "[picked] of [count] picked" },
     { "type": "text", "id": "t_more", "label": "Cart button while picking", "default": "Pick [left] more" },
-    { "type": "text", "id": "t_soldout", "label": "Sold out label", "default": "Sold out" }
+    { "type": "text", "id": "t_soldout", "label": "Sold out label", "default": "Sold out" },
+    { "type": "text", "id": "t_save", "label": "Savings wording", "default": "You save [amount]" },
+    { "type": "text", "id": "t_deal", "label": "Deal wording before the kit is full", "default": "[percent]% off when you pick [count]" }
   ]
 }
 {% endschema %}
