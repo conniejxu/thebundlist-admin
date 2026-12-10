@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="shopify-api-key" content="1e86451679ac0598dfcb00e49cc7d984">
+<title>The Bundlist</title>
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<style>
+  :root{--ink:#202223;--muted:#5c5f62;--line:#e1e3e5;--bg:#f1f2f4;--card:#fff;--accent:#1f1f1f;--good:#0b6b4f;--warn:#8a6116;--bad:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  main{max-width:960px;margin:0 auto;padding:20px 16px 80px;display:grid;gap:16px}
+  h1{font-size:20px;margin:4px 0 0}
+  h2{font-size:15px;margin:0 0 4px}
+  h3{font-size:14px;margin:0}
+  p{margin:0 0 8px;text-wrap:pretty}
+  .sub{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  label{display:grid;gap:4px;margin:10px 0;font-weight:500}
+  .hint{font-weight:400;color:var(--muted);font-size:13px}
+  input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid #8c9196;border-radius:8px;background:#fff;color:var(--ink);width:100%;min-height:36px}
+  input[type=color]{width:44px;height:32px;padding:2px;border:1px solid #8c9196;border-radius:8px;background:#fff}
+  .check{display:inline-flex;gap:6px;align-items:center;font-weight:400;margin:0}
+  button{font:inherit;font-weight:600;border-radius:8px;padding:7px 12px;border:1px solid #8c9196;background:#fff;color:var(--ink);cursor:pointer;min-height:36px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.plain{border:0;background:none;color:#005bd3;padding:0;font-weight:500;min-height:0}
+  button.danger{color:var(--bad)}
+  button[disabled]{opacity:.5;cursor:not-allowed}
+  button.on{background:#e4e5e7}
+  a{color:#005bd3}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#e4e5e7;font-size:12px;font-weight:600;white-space:nowrap}
+  .pill.good{background:#d3f0e3;color:var(--good)}
+  .pill.warn{background:#ffeab5;color:var(--warn)}
+  .pill.bad{background:#fde0dc;color:var(--bad)}
+  .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+  @media(max-width:640px){.kinds{grid-template-columns:1fr}}
+  .kind{text-align:left;padding:14px;border-radius:12px;display:grid;gap:4px;height:100%;font-weight:400}
+  .kind b{font-size:14px}
+  .bundle{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+  .bundle:first-of-type{border-top:0}
+  .thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#f1f2f4;border:1px solid var(--line)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .part{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;display:grid;grid-template-columns:48px 1fr;gap:12px}
+  .part img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#f1f2f4}
+  .values{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}
+  .opt{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .radio{display:grid;gap:6px;margin:8px 0}
+  .radio label{display:flex;gap:8px;align-items:center;margin:0;font-weight:400}
+  .inline{display:inline-flex;gap:8px;align-items:center}
+  .inline input{width:110px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+  th{color:var(--muted);font-weight:600}
+  .err{color:var(--bad)}
+  @media(max-width:640px){
+    table.sizes,table.sizes tbody,table.sizes tr,table.sizes td{display:block;width:100%}
+    table.sizes tr:first-child{display:none}
+    table.sizes tr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0}
+    table.sizes td{border:0;padding:6px 0;display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center}
+    table.sizes td[data-label]::before{content:attr(data-label);color:var(--muted);font-weight:600}
+    table.sizes td:last-child{display:block;text-align:right}
+  }
+  .steps{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}
+  .studio{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;margin-top:12px}
+  @media(max-width:720px){.studio{grid-template-columns:1fr}}
+  .studio canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block;background:#fff}
+  .layouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
+  .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+  .info{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #8c9196;font-size:11px;font-weight:700;color:var(--muted);background:#fff;padding:0;min-height:0;vertical-align:middle}
+  .note{display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fafafa;color:var(--muted);font-size:13px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"><div class="card"><p class="sub">Loading your bundles…</p></div></main>
+<script>
+(function () {
+'use strict';
+var FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/bundlist/admin';
+var APP_HANDLE = 'the-bundlist';
+var app = document.getElementById('app');
+var S = null;          // last load from the server
+var view = { name: 'home' };
+var busy = false;
+
+function h(tag, attrs) {
+  var n = document.createElement(tag), k;
+  for (k in attrs || {}) {
+    var v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'text') n.textContent = v;
+    else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+    else if (k === 'value') n.value = v;
+    else if (k === 'checked') n.checked = !!v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (var i = 2; i < arguments.length; i++) {
+    var c = arguments[i];
+    if (c == null || c === false) continue;
+    if (Array.isArray(c)) c.forEach(function (x) { if (x) n.appendChild(typeof x === 'string' ? document.createTextNode(x) : x); });
+    else n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return n;
+}
+function call(body) {
+  return shopify.idToken().then(function (token) {
+    return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+  }).then(function (r) {
+    return r.json().then(function (j) { if (!r.ok || j.error) { var e = new Error(j.error || 'Something went wrong. Please try again.'); e.status = r.status; throw e; } return j; });
+  });
+}
+function toast(msg, isError) { try { shopify.toast.show(msg, { isError: !!isError }); } catch (e) { /* outside Shopify */ } }
+function storeHandle() { return (S && S.shop || '').replace('.myshopify.com', ''); }
+function money(n) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: S.currency || 'USD' }).format(n); } catch (e) { return '$' + Number(n).toFixed(2); }
+}
+function numericId(gid) { return String(gid || '').split('/').pop(); }
+function go(next) { view = next; draw(); window.scrollTo(0, 0); }
+function load() { return call({ action: 'load' }).then(function (d) { S = d; draw(); }); }
+function fail(e) { busy = false; toast(e.message, true); draw(); }
+function pickProducts(multiple) {
+  return shopify.resourcePicker({ type: 'product', multiple: multiple, filter: { variants: false, draft: true, archived: false } }).then(function (picked) {
+    var ids = (picked || []).map(function (p) { return p.id; });
+    if (!ids.length) return [];
+    return call({ action: 'products', ids: ids }).then(function (d) { return d.products; });
+  });
+}
+
+// ---------- home ----------
+var KIND = { set: 'Set', multipack: 'Multipack', kit: 'Build your own kit' };
+function thumbOf(b) {
+  var c = b.config || {};
+  var src = (c.parts && c.parts[0] && c.parts[0].image) || (c.products && c.products[0] && c.products[0].image);
+  return src ? h('img', { class: 'thumb', src: src + (src.indexOf('?') > -1 ? '&' : '?') + 'width=128', alt: '' }) : h('div', { class: 'thumb' });
+}
+function describe(b) {
+  var c = b.config || {};
+  if (b.kind === 'kit') {
+    var p = c.pricing || {};
+    return 'Any ' + c.count + ' of ' + (c.products || []).length + ' products, ' + (p.mode === 'fixed' ? 'for ' + money(p.value) : p.value + '% off');
+  }
+  var parts = (c.parts || []).map(function (x) { return (x.quantity > 1 ? x.quantity + ' × ' : '') + x.title; });
+  return parts.join(', ');
+}
+function bundleRow(b) {
+  var status = b.status === 'ready' ? h('span', { class: 'pill good', text: 'Ready' }) : b.status === 'failed' ? h('span', { class: 'pill bad', text: 'Needs a fix' }) : h('span', { class: 'pill warn', text: 'Building' });
+  var actions = h('div', { class: 'actions' });
+  if (b.status === 'ready') {
+    actions.appendChild(h('a', { href: 'https://admin.shopify.com/store/' + storeHandle() + '/products/' + numericId(b.product_id), target: '_top' }, h('button', { type: 'button', text: 'Open in Shopify' })));
+    if (b.kind !== 'kit') actions.appendChild(h('button', { type: 'button', text: 'Pet sizes', onclick: function () { go({ name: 'sizes', id: b.id }); } }));
+    actions.appendChild(h('button', { type: 'button', text: 'Make a photo', onclick: function () { go({ name: 'photo', id: b.id }); } }));
+  }
+  if (view.removing === b.id) {
+    actions.textContent = '';
+    actions.appendChild(h('span', { class: 'sub', text: (b.kind === 'kit' ? 'Its kit price stops working right away. ' : '') + 'The product stays in Shopify until you delete it there.' }));
+    actions.appendChild(h('button', { type: 'button', class: 'danger', text: 'Yes, remove it', onclick: function () { removeBundle(b); } }));
+    actions.appendChild(h('button', { type: 'button', text: 'Keep it', onclick: function () { view.removing = null; draw(); } }));
+  } else actions.appendChild(h('button', { type: 'button', class: 'danger', text: 'Remove', onclick: function () { view.removing = b.id; draw(); } }));
+  return h('div', { class: 'bundle' }, thumbOf(b),
+    h('div', null,
+      h('div', { class: 'head' }, h('h3', { text: b.title }), h('span', null, h('span', { class: 'pill', text: KIND[b.kind] }), ' ', status)),
+      h('p', { class: 'sub', text: describe(b) }),
+      b.status === 'failed' ? h('p', { class: 'err', text: b.error || 'Shopify could not build this bundle.' }) : null,
+      b.status === 'building' ? h('p', { class: 'sub', text: 'Shopify is putting this together. It usually takes a few seconds.' }) : null,
+      actions));
+}
+function removeBundle(b) {
+  view.removing = null;
+  call({ action: 'remove', id: b.id }).then(function () { toast('Bundle removed'); return load(); }).catch(fail);
+}
+var watching = false;
+function watch() {
+  var building = (S.bundles || []).filter(function (b) { return b.status === 'building'; });
+  if (!building.length || watching) return;
+  watching = true;
+  window.setTimeout(function () {
+    Promise.all(building.map(function (b) { return call({ action: 'status', id: b.id }).then(function (d) { return d.bundle; }).catch(function () { return null; }); })).then(function (list) {
+      var changed = false;
+      list.forEach(function (nb) {
+        if (!nb) return;
+        var i = S.bundles.findIndex(function (x) { return x.id === nb.id; });
+        if (i > -1 && S.bundles[i].status !== nb.status) { changed = true; if (nb.status === 'ready') toast(nb.title + ' is ready as a draft'); }
+        if (i > -1) S.bundles[i] = nb;
+      });
+      watching = false;
+      if (changed && view.name === 'home') draw(); else watch();
+    });
+  }, 1500);
+}
+function home() {
+  var paid = S.plan === 'plus';
+  var full = !paid && S.count >= S.free_limit;
+  var out = [];
+  out.push(h('div', { class: 'head' },
+    h('div', null, h('h1', { text: 'The Bundlist' }), h('p', { class: 'sub', text: 'Sets, multipacks, and build-your-own kits for ' + (S.name || 'your store') + '.' })),
+    h('span', { class: 'pill' + (paid ? ' good' : ''), text: paid ? 'Plus' : S.count + ' of ' + S.free_limit + ' free bundles' })));
+
+  out.push(h('div', { class: 'card' },
+    h('h2', { text: 'Make a bundle' }),
+    full ? h('p', null, 'The free plan holds ' + S.free_limit + ' bundles. Plus has no limit. ', h('a', { href: planUrl(), target: '_top', text: 'See plans' })) : null,
+    h('div', { class: 'kinds' },
+      h('button', { type: 'button', class: 'kind', disabled: full, onclick: function () { go({ name: 'new', kind: 'set', draft: newDraft('set') }); } }, h('b', { text: 'Set' }), h('span', { class: 'sub', text: 'Two or more products sold together, each with its own size picker.' })),
+      h('button', { type: 'button', class: 'kind', disabled: full, onclick: function () { go({ name: 'new', kind: 'multipack', draft: newDraft('multipack') }); } }, h('b', { text: 'Multipack' }), h('span', { class: 'sub', text: 'Several of one product, such as a pack of five.' })),
+      h('button', { type: 'button', class: 'kind', disabled: full, onclick: function () { go({ name: 'new', kind: 'kit', draft: newDraft('kit') }); } }, h('b', { text: 'Build your own kit' }), h('span', { class: 'sub', text: 'Shoppers pick a set number of items for one price.' })))));
+
+  var list = h('div', { class: 'card' }, h('h2', { text: 'Your bundles' }));
+  if (!S.bundles.length) list.appendChild(h('p', { class: 'sub', text: 'Nothing here yet. Your first bundle takes about a minute.' }));
+  S.bundles.forEach(function (b) { list.appendChild(bundleRow(b)); });
+  out.push(list);
+
+  var editor = 'https://admin.shopify.com/store/' + storeHandle() + '/themes/current/editor?template=product';
+  out.push(h('div', { class: 'card' },
+    h('h2', { text: 'Show them in your store' }),
+    h('ol', { class: 'steps' },
+      h('li', null, 'New bundles start as drafts. Open one in Shopify, check the price and photos, then set it to Active.'),
+      h('li', null, 'For pet sizes, add the ', h('b', { text: 'Pet size picker' }), ' block to your product page, above the size pickers. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/pet-size&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
+      h('li', null, 'For kits, add the ', h('b', { text: 'Kit builder' }), ' block to the kit\'s product page. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/kit-builder&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
+      h('li', null, 'Sets and multipacks can go on a gift registry made with The Nestist ', info('nestist', 'The Nestist: Gift Registry is our Shopify app for gift registries. Its "Add to registry" button works on sets and multipacks, in the size the shopper picked. Kits can\'t be added to a registry yet.'), '. Add its button to the same product page.'))));
+
+  out.push(h('div', { class: 'card' },
+    h('div', { class: 'head' }, h('h2', { text: paid ? 'You\'re on Plus' : 'You\'re on the free plan' }), h('a', { href: planUrl(), target: '_top', text: paid ? 'Manage your plan' : 'See plans' })),
+    h('p', { class: 'sub', text: paid ? 'Unlimited bundles, with no cap on bundle sales.' : 'Every feature, up to ' + S.free_limit + ' bundles. Plus is one flat price with no cap on bundle sales.' })));
+  return out;
+}
+// A small "i" that opens a short explanation in place.
+function info(key, text) {
+  var open = view.info === key;
+  var btn = h('button', { type: 'button', class: 'info', 'aria-label': 'What is this?', 'aria-expanded': String(open), text: 'i', onclick: function () { view.info = open ? null : key; draw(); } });
+  return open ? h('span', null, btn, h('span', { class: 'note', role: 'note', text: text })) : btn;
+}
+function planUrl() { return 'https://admin.shopify.com/store/' + storeHandle() + '/charges/' + APP_HANDLE + '/pricing_plans'; }
+
+// ---------- new bundle ----------
+function newDraft(kind) {
+  return { title: '', parts: [], pricing: { mode: kind === 'kit' ? 'percent' : 'sum', value: kind === 'kit' ? 10 : 0 }, count: 3, products: [] };
+}
+function openChoices(d) {
+  var n = 0;
+  d.parts.forEach(function (p) { p.options.forEach(function (o) { if (o.picked.length > 1) n++; }); });
+  return n;
+}
+function fullPrice(d) {
+  return d.parts.reduce(function (t, p) { return t + p.min * p.quantity; }, 0);
+}
+function partCard(d, p, kind) {
+  var body = h('div', null,
+    h('div', { class: 'head' }, h('h3', { text: p.title }),
+      h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { d.parts = d.parts.filter(function (x) { return x !== p; }); draw(); } })),
+    h('label', { class: 'inline' }, 'How many', h('input', { type: 'number', min: kind === 'multipack' ? 2 : 1, max: 100, value: p.quantity, onchange: function (e) { p.quantity = Math.max(kind === 'multipack' ? 2 : 1, Math.min(100, Math.floor(Number(e.target.value) || 1))); draw(); } })));
+  p.options.forEach(function (o) {
+    if (o.values.length < 2) return;
+    var box = h('div', { class: 'opt' }, h('b', { text: o.name }), h('span', { class: 'hint', text: o.picked.length > 1 ? '  Shoppers choose' : '  Always ' + o.picked[0] }));
+    var vals = h('div', { class: 'values' });
+    o.values.forEach(function (v) {
+      vals.appendChild(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: o.picked.indexOf(v) > -1, onchange: function (e) {
+        if (e.target.checked) o.picked = o.values.filter(function (x) { return x === v || o.picked.indexOf(x) > -1; });
+        else if (o.picked.length > 1) o.picked = o.picked.filter(function (x) { return x !== v; });
+        draw();
+      } }), v));
+    });
+    box.appendChild(vals);
+    if (o.picked.length > 1 && kind === 'set') box.appendChild(h('label', null, 'Name shoppers see for this choice', h('input', { type: 'text', maxlength: 40, value: o.label, placeholder: p.title + ' ' + o.name.toLowerCase(), oninput: function (e) { o.label = e.target.value; } })));
+    body.appendChild(box);
+  });
+  return h('div', { class: 'part' }, p.image ? h('img', { src: p.image + (p.image.indexOf('?') > -1 ? '&' : '?') + 'width=96', alt: '' }) : h('div'), body);
+}
+function toPart(info) {
+  return { product_id: info.id, title: info.title, image: info.image, min: info.min, quantity: 1, is_bundle: info.is_bundle,
+    options: info.options.map(function (o) { return { id: o.id, name: o.name, values: o.values, picked: o.values.slice(), label: '' }; }) };
+}
+function pricingBox(d, kind) {
+  var name = 'pricing';
+  var radio = function (mode, label, extra) {
+    return h('label', null, h('input', { type: 'radio', name: name, checked: d.pricing.mode === mode, onchange: function () { d.pricing.mode = mode; draw(); } }), label, d.pricing.mode === mode ? extra : null);
+  };
+  var num = function (suffix) {
+    return h('span', { class: 'inline' }, h('input', { type: 'number', min: 0, step: suffix === '%' ? 1 : 0.01, value: d.pricing.value || '', 'aria-label': suffix === '%' ? 'Percent off' : 'Price', oninput: function (e) { d.pricing.value = Number(e.target.value) || 0; } }), suffix);
+  };
+  return h('div', { class: 'radio' },
+    kind !== 'kit' ? radio('sum', 'Same as buying the parts one by one') : null,
+    radio('percent', 'A percent off the parts', num('%')),
+    radio('fixed', 'One fixed price', num(S.currency)));
+}
+function newView() {
+  var d = view.draft, kind = view.kind;
+  var out = [h('div', { class: 'head' }, h('h1', { text: 'New ' + KIND[kind].toLowerCase() }), h('button', { type: 'button', text: 'Back', onclick: function () { go({ name: 'home' }); } }))];
+  var c = h('div', { class: 'card' });
+  c.appendChild(h('label', null, kind === 'kit' ? 'Kit name' : 'Bundle name', h('input', { type: 'text', maxlength: 120, value: d.title, placeholder: kind === 'kit' ? 'Build a Walk Kit' : kind === 'multipack' ? 'Tennis Ball Set of 5' : 'Essentials Walk Set', oninput: function (e) { d.title = e.target.value; } })));
+
+  if (kind === 'kit') {
+    c.appendChild(h('label', { class: 'inline' }, 'Items in one kit', h('input', { type: 'number', min: 2, max: 30, value: d.count, onchange: function (e) { d.count = Math.max(2, Math.min(30, Math.floor(Number(e.target.value) || 2))); draw(); } })));
+    c.appendChild(h('h3', { text: 'Products shoppers can pick from' }));
+    d.products.forEach(function (p) {
+      c.appendChild(h('div', { class: 'part' }, p.image ? h('img', { src: p.image + (p.image.indexOf('?') > -1 ? '&' : '?') + 'width=96', alt: '' }) : h('div'),
+        h('div', { class: 'head' }, h('h3', { text: p.title }), h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { d.products = d.products.filter(function (x) { return x !== p; }); draw(); } }))));
+    });
+    c.appendChild(h('button', { type: 'button', text: d.products.length ? 'Add more products' : 'Pick products', onclick: function () {
+      pickProducts(true).then(function (list) {
+        list.forEach(function (info) { if (!d.products.some(function (x) { return x.id === info.id; }) && d.products.length < 30) d.products.push(info); });
+        draw();
+      }).catch(fail);
+    } }));
+    var nested = d.products.filter(function (p) { return p.is_bundle; })[0];
+    if (nested) c.appendChild(h('p', { class: 'err', text: nested.title + ' is already a bundle, and Shopify doesn\'t allow a bundle inside a bundle.' }));
+  } else {
+    c.appendChild(h('h3', { text: kind === 'multipack' ? 'Product' : 'Parts' }));
+    d.parts.forEach(function (p) { c.appendChild(partCard(d, p, kind)); });
+    if (kind === 'set' || !d.parts.length) c.appendChild(h('button', { type: 'button', text: d.parts.length ? 'Add another product' : kind === 'multipack' ? 'Pick the product' : 'Pick products', onclick: function () {
+      pickProducts(kind === 'set').then(function (list) {
+        list.forEach(function (info) {
+          if (d.parts.some(function (x) { return x.product_id === info.id; }) || d.parts.length >= 30) return;
+          var p = toPart(info);
+          if (kind === 'multipack') p.quantity = 5;
+          d.parts.push(p);
+        });
+        draw();
+      }).catch(fail);
+    } }));
+    var open = openChoices(d);
+    if (kind === 'set' && d.parts.length) c.appendChild(h('p', { class: open > 3 ? 'err' : 'sub', text: open > 3
+      ? 'Shoppers would have ' + open + ' choices, and Shopify allows three in one bundle. Set some parts to a single size or color.'
+      : open + ' of 3 choices used. Each choice shows as its own short picker.' }));
+    var bad = d.parts.filter(function (p) { return p.is_bundle; })[0];
+    if (bad) c.appendChild(h('p', { class: 'err', text: bad.title + ' is already a bundle, and Shopify doesn\'t allow a bundle inside a bundle.' }));
+  }
+  out.push(c);
+
+  var pc = h('div', { class: 'card' }, h('h2', { text: 'Price' }), pricingBox(d, kind));
+  if (kind !== 'kit' && d.parts.length) pc.appendChild(h('p', { class: 'sub', text: 'Bought one by one, the parts start at ' + money(fullPrice(d)) + '. When the bundle costs less, shoppers see the full price crossed out.' }));
+  if (kind === 'kit') pc.appendChild(h('p', { class: 'sub', text: 'The kit price applies in the cart once a shopper has picked every item. A kit never costs more than its items.' }));
+  out.push(pc);
+
+  out.push(h('div', { class: 'bar' },
+    h('button', { type: 'button', text: 'Cancel', onclick: function () { go({ name: 'home' }); } }),
+    h('button', { type: 'button', class: 'primary', disabled: busy, text: busy ? 'Creating…' : 'Create as a draft', onclick: function () { create(d, kind); } })));
+  return out;
+}
+function create(d, kind) {
+  var body;
+  if (kind === 'kit') body = { action: 'create_kit', title: d.title, count: d.count, pricing: d.pricing, product_ids: d.products.map(function (p) { return p.id; }) };
+  else body = { action: 'create_bundle', kind: kind, title: d.title, pricing: d.pricing, parts: d.parts.map(function (p) {
+    var picks = {}, labels = {};
+    p.options.forEach(function (o) { picks[o.id] = o.picked; if (o.label) labels[o.id] = o.label; else if (o.picked.length > 1 && kind === 'set') labels[o.id] = p.title + ' ' + o.name.toLowerCase(); });
+    return { product_id: p.product_id, quantity: p.quantity, picks: picks, labels: labels };
+  }) };
+  busy = true; draw();
+  call(body).then(function (r) {
+    busy = false;
+    toast(r.bundle.status === 'ready' ? r.bundle.title + ' is ready as a draft' : 'Shopify is building ' + r.bundle.title);
+    view = { name: 'home' };
+    return load();
+  }).catch(fail);
+}
+
+// ---------- pet sizes ----------
+function sizesView() {
+  var b = S.bundles.filter(function (x) { return x.id === view.id; })[0];
+  if (!b) { view = { name: 'home' }; return home(); }
+  var out = [h('div', { class: 'head' }, h('h1', { text: 'Pet sizes for ' + b.title }), h('button', { type: 'button', text: 'Back', onclick: function () { go({ name: 'home' }); } }))];
+  if (!view.options) {
+    call({ action: 'choices', id: b.id }).then(function (d) {
+      view.options = d.options.filter(function (o) { return o.values.length > 1; });
+      view.fixed = d.options.filter(function (o) { return o.values.length === 1; });
+      var saved = (b.config && b.config.sizes) || [];
+      view.rows = (saved.length ? saved.map(function (s) { return s.label; }) : S.settings.pet_sizes).map(function (label) {
+        var hit = saved.filter(function (s) { return s.label === label; })[0];
+        return { label: label, picks: hit ? Object.assign({}, hit.picks) : {} };
+      });
+      draw();
+    }).catch(function (e) { toast(e.message, true); go({ name: 'home' }); });
+    out.push(h('div', { class: 'card' }, h('p', { class: 'sub', text: 'Loading this bundle\'s choices…' })));
+    return out;
+  }
+  var c = h('div', { class: 'card' },
+    h('h2', { text: 'Pick a size once' }),
+    h('p', { class: 'sub', text: 'Match each pet size to a size for every part. Shoppers tap their pet\'s size and the whole bundle switches. Leave a row empty to skip that pet size.' }));
+  if (!view.options.length) {
+    c.appendChild(h('p', null, 'This bundle has no size choices, so there is nothing to map.'));
+    out.push(c); return out;
+  }
+  var table = h('table', { class: 'sizes' }, h('tr', null, h('th', { text: 'Pet size' }), view.options.map(function (o) { return h('th', { text: o.name }); }), h('th')));
+  view.rows.forEach(function (row) {
+    table.appendChild(h('tr', null,
+      h('td', { 'data-label': 'Pet size' }, h('input', { type: 'text', maxlength: 30, value: row.label, 'aria-label': 'Pet size name', oninput: function (e) { row.label = e.target.value; } })),
+      view.options.map(function (o) {
+        return h('td', { 'data-label': o.name }, h('select', { 'aria-label': o.name + ' for ' + row.label, onchange: function (e) { if (e.target.value) row.picks[o.name] = e.target.value; else delete row.picks[o.name]; } },
+          [h('option', { value: '', text: 'Not set' })].concat(o.values.map(function (v) { return h('option', { value: v, text: v, selected: row.picks[o.name] === v }); }))));
+      }),
+      h('td', null, h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { view.rows = view.rows.filter(function (x) { return x !== row; }); draw(); } }))));
+  });
+  c.appendChild(table);
+  c.appendChild(h('div', { class: 'actions' }, view.rows.length < 8 ? h('button', { type: 'button', text: 'Add a pet size', onclick: function () { view.rows.push({ label: '', picks: {} }); draw(); } }) : null));
+  out.push(c);
+  out.push(h('div', { class: 'bar' },
+    h('button', { type: 'button', text: 'Cancel', onclick: function () { go({ name: 'home' }); } }),
+    h('button', { type: 'button', class: 'primary', disabled: busy, text: busy ? 'Saving…' : 'Save pet sizes', onclick: function () {
+      var sizes = view.rows.filter(function (r) { return r.label.trim() && Object.keys(r.picks).length; }).map(function (r) {
+        var picks = Object.assign({}, r.picks);
+        view.fixed.forEach(function (o) { picks[o.name] = o.values[0]; });
+        return { label: r.label, picks: picks };
+      });
+      busy = true; draw();
+      call({ action: 'save_sizes', id: b.id, sizes: sizes }).then(function (r) {
+        busy = false;
+        var i = S.bundles.findIndex(function (x) { return x.id === b.id; });
+        S.bundles[i] = r.bundle;
+        // New pet size names become the store's defaults for the next bundle.
+        var names = sizes.map(function (s) { return s.label; });
+        if (names.length) call({ action: 'save_settings', settings: { pet_sizes: names } }).then(function (x) { S.settings = x.settings; }).catch(function () {});
+        toast('Pet sizes saved');
+        go({ name: 'home' });
+      }).catch(fail);
+    } })));
+  return out;
+}
+
+// ---------- bundle photo maker ----------
+// Builds one photo from the photos of the parts. The products are placed, never redrawn.
+var LAYOUTS = [['row', 'Side by side'], ['hero', 'One up front'], ['grid', 'Grid'], ['fan', 'Overlapping']];
+function loadImage(src) {
+  return new Promise(function (resolve) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () { resolve(img); };
+    img.onerror = function () { resolve(null); };
+    img.src = src + (src.indexOf('?') > -1 ? '&' : '?') + 'width=1200';
+  });
+}
+// Clears a plain, light studio background by walking in from the edges. Photos with busy backgrounds are left alone.
+function cutOut(img) {
+  var w = Math.min(img.naturalWidth, 1200), hgt = Math.round(img.naturalHeight * (w / img.naturalWidth));
+  var c = document.createElement('canvas'); c.width = w; c.height = hgt;
+  var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, hgt);
+  var d;
+  try { d = ctx.getImageData(0, 0, w, hgt); } catch (e) { return null; }
+  var px = d.data, corners = [0, (w - 1) * 4, (hgt - 1) * w * 4, (hgt * w - 1) * 4];
+  var r = 0, g = 0, b = 0;
+  corners.forEach(function (i) { r += px[i]; g += px[i + 1]; b += px[i + 2]; });
+  r /= 4; g /= 4; b /= 4;
+  var even = corners.every(function (i) { return Math.abs(px[i] - r) + Math.abs(px[i + 1] - g) + Math.abs(px[i + 2] - b) < 36; });
+  if (!even || (r + g + b) / 3 < 170) return null;
+  var tol = 30, seen = new Uint8Array(w * hgt), stack = [];
+  var near = function (i) { return Math.abs(px[i] - r) < tol && Math.abs(px[i + 1] - g) < tol && Math.abs(px[i + 2] - b) < tol; };
+  var push = function (x, y) { var k = y * w + x; if (!seen[k] && near(k * 4)) { seen[k] = 1; stack.push(k); } };
+  for (var x = 0; x < w; x++) { push(x, 0); push(x, hgt - 1); }
+  for (var y = 0; y < hgt; y++) { push(0, y); push(w - 1, y); }
+  var cleared = 0;
+  while (stack.length) {
+    var k = stack.pop(), kx = k % w, ky = (k - kx) / w;
+    px[k * 4 + 3] = 0; cleared++;
+    if (kx > 0) push(kx - 1, ky);
+    if (kx < w - 1) push(kx + 1, ky);
+    if (ky > 0) push(kx, ky - 1);
+    if (ky < hgt - 1) push(kx, ky + 1);
+  }
+  // Nothing to clear, or nearly everything went: keep the original.
+  if (cleared < w * hgt * 0.05 || cleared > w * hgt * 0.97) return null;
+  // Soften the cut edge by one pixel.
+  for (y = 1; y < hgt - 1; y++) for (x = 1; x < w - 1; x++) {
+    k = y * w + x;
+    if (!seen[k] && (seen[k - 1] || seen[k + 1] || seen[k - w] || seen[k + w])) px[k * 4 + 3] = 150;
+  }
+  ctx.putImageData(d, 0, 0);
+  // Trim to what is left so each product fills its place.
+  var minX = w, minY = hgt, maxX = 0, maxY = 0;
+  for (y = 0; y < hgt; y++) for (x = 0; x < w; x++) if (!seen[y * w + x]) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  if (maxX <= minX || maxY <= minY) return null;
+  var t = document.createElement('canvas'); t.width = maxX - minX + 1; t.height = maxY - minY + 1;
+  t.getContext('2d').drawImage(c, minX, minY, t.width, t.height, 0, 0, t.width, t.height);
+  return t;
+}
+function slots(layout, n, size) {
+  var pad = size * 0.07, inner = size - pad * 2, out = [], i;
+  if (n === 1) return [{ x: pad, y: pad, w: inner, h: inner, rot: 0 }];
+  if (layout === 'hero' && n > 1) {
+    var side = n - 1, heroW = inner * 0.6, gap = size * 0.03;
+    out.push({ x: pad, y: pad, w: heroW, h: inner, rot: 0 });
+    var cellH = (inner - gap * (side - 1)) / side;
+    for (i = 0; i < side; i++) out.push({ x: pad + heroW + gap, y: pad + i * (cellH + gap), w: inner - heroW - gap, h: cellH, rot: 0 });
+    return out;
+  }
+  if (layout === 'fan') {
+    var w = inner * (n <= 2 ? 0.62 : n <= 4 ? 0.5 : 0.4), step = (inner - w) / (n - 1);
+    for (i = 0; i < n; i++) {
+      var mid = (n - 1) / 2, off = i - mid;
+      out.push({ x: pad + i * step, y: pad + (inner - w * 1.25) / 2 + Math.abs(off) * size * 0.02, w: w, h: w * 1.25, rot: off * (n <= 3 ? 0.09 : 0.06) });
+    }
+    return out;
+  }
+  var cols = layout === 'row' ? n : Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), g = size * 0.03;
+  var cw = (inner - g * (cols - 1)) / cols, ch = (inner - g * (rows - 1)) / rows;
+  for (i = 0; i < n; i++) {
+    var rowIndex = Math.floor(i / cols), inRow = rowIndex === rows - 1 ? n - cols * (rows - 1) : cols;
+    // A short last row is centered so the picture stays balanced.
+    var shift = (inner - (inRow * cw + (inRow - 1) * g)) / 2;
+    out.push({ x: pad + shift + (i % cols) * (cw + g), y: pad + rowIndex * (ch + g), w: cw, h: ch, rot: 0 });
+  }
+  return out;
+}
+function paint(canvas, st) {
+  var size = canvas.width, ctx = canvas.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = st.bg; ctx.fillRect(0, 0, size, size);
+  var items = st.items.filter(function (it) { return it.img; });
+  var where = slots(st.layout, items.length, size);
+  items.forEach(function (it, i) {
+    var s = where[i], src = st.cut && it.cut ? it.cut : it.img;
+    var iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
+    var k = Math.min(s.w / iw, s.h / ih), dw = iw * k, dh = ih * k;
+    ctx.save();
+    ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
+    ctx.rotate(s.rot);
+    if (st.shadow) { ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = size * 0.03; ctx.shadowOffsetY = size * 0.012; }
+    if (st.cut && it.cut) ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+    else {
+      // Uncut photos sit as soft-cornered tiles.
+      var rad = Math.min(dw, dh) * 0.06;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-dw / 2, -dh / 2, dw, dh, rad); else ctx.rect(-dw / 2, -dh / 2, dw, dh);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.clip();
+      ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+    }
+    ctx.restore();
+  });
+}
+function photoView() {
+  var b = S.bundles.filter(function (x) { return x.id === view.id; })[0];
+  if (!b) { view = { name: 'home' }; return home(); }
+  var out = [h('div', { class: 'head' }, h('h1', { text: 'Photo for ' + b.title }), h('button', { type: 'button', text: 'Back', onclick: function () { go({ name: 'home' }); } }))];
+  if (!view.st) {
+    var c = b.config || {}, sources = [];
+    (c.parts || []).forEach(function (p) { for (var i = 0; i < Math.min(p.quantity, b.kind === 'multipack' ? 6 : 1); i++) if (p.image) sources.push(p.image); });
+    (c.products || []).slice(0, 6).forEach(function (p) { if (p.image) sources.push(p.image); });
+    view.st = { layout: b.kind === 'multipack' ? 'fan' : sources.length > 3 ? 'grid' : 'row', bg: '#F5F3EE', cut: true, shadow: true, items: [], loading: true, missing: !sources.length };
+    var cache = {};
+    Promise.all(sources.map(function (src) { return cache[src] || (cache[src] = loadImage(src).then(function (img) { return { img: img, cut: img ? cutOut(img) : null }; })); })).then(function (items) {
+      view.st.items = items; view.st.loading = false;
+      view.st.anyCut = items.some(function (it) { return it.cut; });
+      if (view.name === 'photo') draw();
+    });
+  }
+  var st = view.st;
+  if (st.missing) { out.push(h('div', { class: 'card' }, h('p', null, 'The products in this bundle have no photos yet. Add photos to them in Shopify, then come back.'))); return out; }
+  var canvas = h('canvas', { width: 1000, height: 1000, role: 'img', 'aria-label': 'Preview of the bundle photo' });
+  var controls = h('div', null,
+    h('b', { text: 'Layout' }),
+    h('div', { class: 'layouts' }, LAYOUTS.map(function (l) { return h('button', { type: 'button', class: st.layout === l[0] ? 'on' : '', 'aria-pressed': String(st.layout === l[0]), text: l[1], onclick: function () { st.layout = l[0]; draw(); } }); })),
+    h('label', { class: 'inline' }, 'Background', h('input', { type: 'color', value: st.bg, oninput: function (e) { st.bg = e.target.value; paint(canvas, st); } })),
+    h('div', { class: 'radio' },
+      h('label', null, h('input', { type: 'checkbox', checked: st.cut, disabled: !st.anyCut, onchange: function (e) { st.cut = e.target.checked; paint(canvas, st); } }), 'Lift products off plain backgrounds'),
+      h('label', null, h('input', { type: 'checkbox', checked: st.shadow, onchange: function (e) { st.shadow = e.target.checked; paint(canvas, st); } }), 'Soft shadow')),
+    !st.loading && !st.anyCut ? h('p', { class: 'hint', text: 'These photos have busy backgrounds, so they are placed as tiles.' }) : null,
+    h('p', { class: 'hint', text: 'Your product photos are placed as they are. Nothing is redrawn, so the picture always shows the true products.' }));
+  out.push(h('div', { class: 'card' },
+    h('h2', { text: 'Bundle photo maker' }),
+    st.loading ? h('p', { class: 'sub', text: 'Loading the product photos…' }) : null,
+    h('div', { class: 'studio' }, canvas, controls)));
+  out.push(h('div', { class: 'bar' },
+    h('button', { type: 'button', text: 'Cancel', onclick: function () { go({ name: 'home' }); } }),
+    h('button', { type: 'button', class: 'primary', disabled: busy || st.loading, text: busy ? 'Saving…' : 'Save as the bundle\'s main photo', onclick: function () { savePhoto(b, st); } })));
+  if (!st.loading) window.requestAnimationFrame(function () { paint(canvas, st); });
+  return out;
+}
+function savePhoto(b, st) {
+  var big = document.createElement('canvas'); big.width = 2000; big.height = 2000;
+  var blobOf = function () { return new Promise(function (resolve, reject) { try { paint(big, st); big.toBlob(function (x) { x ? resolve(x) : reject(new Error('The photo couldn\'t be made. Try another layout.')); }, 'image/jpeg', 0.92); } catch (e) { reject(new Error('One of the product photos can\'t be used here. Try again in a moment.')); } }); };
+  busy = true; draw();
+  var blob, slot;
+  blobOf().then(function (x) { blob = x; return call({ action: 'image_stage', mime: 'image/jpeg', size: blob.size }); }).then(function (s) {
+    slot = s;
+    var form = new FormData();
+    s.parameters.forEach(function (p) { form.append(p.name, p.value); });
+    form.append('file', blob, 'bundle.jpg');
+    return fetch(s.url, { method: 'POST', body: form });
+  }).then(function (r) {
+    if (!r.ok) throw new Error('The photo didn\'t upload. Please try again.');
+    var names = ((b.config.parts || b.config.products || []).map(function (p) { return p.title; }));
+    var alt = names.length > 1 ? names.slice(0, -1).join(', ') + (names.length > 2 ? ',' : '') + ' and ' + names[names.length - 1] : (names[0] || b.title);
+    return call({ action: 'image_attach', id: b.id, resource_url: slot.resource_url, alt: b.title + ': ' + alt });
+  }).then(function () {
+    busy = false;
+    toast('Photo saved to ' + b.title);
+    go({ name: 'home' });
+  }).catch(fail);
+}
+
+function draw() {
+  var kids = view.name === 'new' ? newView() : view.name === 'sizes' ? sizesView() : view.name === 'photo' ? photoView() : home();
+  app.textContent = '';
+  kids.forEach(function (k) { app.appendChild(k); });
+  if (view.name === 'home') watch();
+}
+
+load().catch(function (e) {
+  app.textContent = '';
+  app.appendChild(h('div', { class: 'card' }, h('h2', { text: 'The Bundlist couldn\'t load' }), h('p', { class: 'err', text: e.message }), h('button', { type: 'button', text: 'Try again', onclick: function () { window.location.reload(); } })));
+});
+})();
+</script>
+</body>
+</html>
