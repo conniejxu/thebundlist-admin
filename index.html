@@ -23,7 +23,7 @@
   @media(max-width:640px){.row{grid-template-columns:1fr}}
   label{display:grid;gap:4px;margin:10px 0;font-weight:500}
   .hint{font-weight:400;color:var(--muted);font-size:13px}
-  input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid #8c9196;border-radius:8px;background:#fff;color:var(--ink);width:100%;min-height:36px}
+  input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid #c9cccf;border-radius:8px;background:#fff;color:var(--ink);width:100%;min-height:36px}
   input[type=color]{width:44px;height:32px;padding:2px;border:1px solid #8c9196;border-radius:8px;background:#fff}
   .check{display:inline-flex;gap:6px;align-items:center;font-weight:400;margin:0}
   button{font:inherit;font-weight:600;border-radius:8px;padding:7px 12px;border:1px solid #8c9196;background:#fff;color:var(--ink);cursor:pointer;min-height:36px}
@@ -41,14 +41,30 @@
   @media(max-width:640px){.kinds{grid-template-columns:1fr}}
   .kind{text-align:left;padding:14px;border-radius:12px;display:grid;gap:4px;height:100%;font-weight:400}
   .kind b{font-size:14px}
-  .bundle{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+  .bundle{display:grid;grid-template-columns:56px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
   .bundle:first-of-type{border-top:0}
-  .thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#f1f2f4;border:1px solid var(--line)}
-  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .part{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;display:grid;grid-template-columns:48px 1fr;gap:12px}
-  .part img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#f1f2f4}
-  .values{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}
-  .opt{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f1f2f4;border:1px solid var(--line)}
+  .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+  .actions button{min-height:30px;padding:4px 11px;font-size:13px;font-weight:500;border-color:#c9cccf}
+  .actions button:hover{border-color:var(--ink)}
+  .actions button.danger{border-color:transparent;background:none;margin-left:auto;font-weight:500}
+  .actions button.danger:hover{text-decoration:underline}
+  button.quiet{color:var(--muted)}
+  .part{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:44px 1fr;gap:12px}
+  .part img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#f1f2f4}
+  .part label{margin:6px 0}
+  .part label.qty{margin:2px 0 0;font-weight:400;color:var(--muted);font-size:13px}
+  .part label.qty input{width:72px;min-height:30px;padding:4px 8px}
+  .part .opt label:not(.check){font-weight:400;color:var(--muted);font-size:13px}
+  .part .opt label:not(.check) input{min-height:32px;padding:5px 10px}
+  .values{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  .values .check{position:relative;border:1px solid #c9cccf;border-radius:999px;padding:3px 12px;font-size:13px;cursor:pointer;user-select:none;transition:background-color .12s,border-color .12s,color .12s}
+  .values .check input{position:absolute;opacity:0;width:1px;height:1px}
+  .values .check:hover{border-color:var(--ink)}
+  .values .check:has(input:checked){background:var(--ink);border-color:var(--ink);color:#fff}
+  .values .check:has(input:focus-visible){outline:2px solid #005bd3;outline-offset:2px}
+  .opt{margin-top:8px}
+  .opt b{font-size:13px}
   .radio{display:grid;gap:6px;margin:8px 0}
   .radio label{display:flex;gap:8px;align-items:center;margin:0;font-weight:400}
   .inline{display:inline-flex;gap:8px;align-items:center}
@@ -250,8 +266,8 @@ function fullPrice(d) {
 function partCard(d, p, kind) {
   var body = h('div', null,
     h('div', { class: 'head' }, h('h3', { text: p.title }),
-      h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { d.parts = d.parts.filter(function (x) { return x !== p; }); draw(); } })),
-    h('label', { class: 'inline' }, 'How many', h('input', { type: 'number', min: kind === 'multipack' ? 2 : 1, max: 100, value: p.quantity, onchange: function (e) { p.quantity = Math.max(kind === 'multipack' ? 2 : 1, Math.min(100, Math.floor(Number(e.target.value) || 1))); draw(); } })));
+      h('button', { type: 'button', class: 'plain quiet', text: 'Remove', onclick: function () { d.parts = d.parts.filter(function (x) { return x !== p; }); draw(); } })),
+    h('label', { class: 'inline qty' }, 'How many', h('input', { type: 'number', min: kind === 'multipack' ? 2 : 1, max: 100, value: p.quantity, onchange: function (e) { p.quantity = Math.max(kind === 'multipack' ? 2 : 1, Math.min(100, Math.floor(Number(e.target.value) || 1))); draw(); } })));
   p.options.forEach(function (o) {
     if (o.values.length < 2) return;
     var box = h('div', { class: 'opt' }, h('b', { text: o.name }), h('span', { class: 'hint', text: o.picked.length > 1 ? '  Shoppers choose' : '  Always ' + o.picked[0] }));
