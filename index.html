@@ -89,6 +89,8 @@
   .studio{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;margin-top:12px}
   @media(max-width:720px){.studio{grid-template-columns:1fr}}
   .studio canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block;background:#fff}
+  .studio img.styled{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border:1px solid var(--line);border-radius:12px;display:block}
+  .stylebox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   .layouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
   .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
   .info{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #8c9196;font-size:11px;font-weight:700;color:var(--muted);background:#fff;padding:0;min-height:0;vertical-align:middle}
@@ -583,23 +585,57 @@ function photoView() {
       h('label', null, h('input', { type: 'checkbox', checked: st.cut, disabled: !st.anyCut, onchange: function (e) { st.cut = e.target.checked; paint(canvas, st); } }), 'Lift products off plain backgrounds'),
       h('label', null, h('input', { type: 'checkbox', checked: st.shadow, onchange: function (e) { st.shadow = e.target.checked; paint(canvas, st); } }), 'Soft shadow')),
     !st.loading && !st.anyCut ? h('p', { class: 'hint', text: 'These photos have busy backgrounds, so they are placed as tiles.' }) : null,
-    h('p', { class: 'hint', text: 'Your product photos are placed as they are. Nothing is redrawn, so the picture always shows the true products.' }));
+    h('p', { class: 'hint', text: 'Your product photos are placed as they are. Nothing is redrawn, so the picture always shows the true products.' }),
+    styleBox(b, st));
+  var shown = st.styled ? h('img', { class: 'styled', src: 'data:' + st.styled.mime + ';base64,' + st.styled.image, alt: 'Styled photo of ' + b.title }) : canvas;
   out.push(h('div', { class: 'card' },
     h('h2', { text: 'Bundle photo maker' }),
     st.loading ? h('p', { class: 'sub', text: 'Loading the product photos…' }) : null,
-    h('div', { class: 'studio' }, canvas, controls)));
+    h('div', { class: 'studio' }, shown, controls)));
   out.push(h('div', { class: 'bar' },
     h('button', { type: 'button', text: 'Cancel', onclick: function () { go({ name: 'home' }); } }),
-    h('button', { type: 'button', class: 'primary', disabled: busy || st.loading, text: busy ? 'Saving…' : 'Save as the bundle\'s main photo', onclick: function () { savePhoto(b, st); } })));
-  if (!st.loading) window.requestAnimationFrame(function () { paint(canvas, st); });
+    h('button', { type: 'button', class: 'primary', disabled: busy || st.loading, text: busy ? 'Saving…' : st.styled ? 'Save the styled photo' : 'Save as the bundle\'s main photo', onclick: function () { savePhoto(b, st); } })));
+  if (!st.loading && !st.styled) window.requestAnimationFrame(function () { paint(canvas, st); });
   return out;
+}
+var STYLE_NAMES = { studio: 'Studio', home: 'At home', outdoors: 'Outdoors', gift: 'Gift' };
+// Styled photos: the layout above is sent to an image model, which sets the same products in a scene.
+function styleBox(b, st) {
+  var g = S.styling;
+  if (!g || !g.on) return null;
+  st.style = st.style || g.styles[0];
+  var box = h('div', { class: 'stylebox' },
+    h('b', { text: 'Styled photo' }), ' ', h('span', { class: 'pill', text: 'AI' }),
+    h('p', { class: 'hint', text: 'Sets your products in a scene. The picture is redrawn, so look it over before you save.' }),
+    h('div', { class: 'layouts' }, g.styles.map(function (k) { return h('button', { type: 'button', class: st.style === k ? 'on' : '', 'aria-pressed': String(st.style === k), text: STYLE_NAMES[k] || k, onclick: function () { st.style = k; draw(); } }); })),
+    h('button', { type: 'button', disabled: st.styling || st.loading || g.left <= 0, text: st.styling ? 'Styling, about 20 seconds…' : st.styled ? 'Try again' : 'Make a styled photo', onclick: function () { makeStyled(st); } }),
+    st.styled ? h('button', { type: 'button', class: 'plain', style: 'margin-left:10px', text: 'Back to my layout', onclick: function () { st.styled = null; draw(); } }) : null,
+    h('p', { class: 'hint', text: g.left > 0 ? g.left + (S.plan === 'plus' ? ' left this month' : ' free ' + (g.left === 1 ? 'try' : 'tries') + ' left') : (S.plan === 'plus' ? 'More open up next month.' : 'Plus includes 40 styled photos a month.') }));
+  return box;
+}
+function makeStyled(st) {
+  var small = document.createElement('canvas'); small.width = 1024; small.height = 1024;
+  var data;
+  try { paint(small, st); data = small.toDataURL('image/jpeg', 0.88).split(',')[1]; }
+  catch (e) { toast('One of the product photos can\'t be used here. Try again in a moment.', true); return; }
+  st.styling = true; draw();
+  call({ action: 'style_photo', style: st.style, image: data }).then(function (r) {
+    st.styling = false; st.styled = { image: r.image, mime: r.mime || 'image/jpeg' };
+    S.styling.left = r.left;
+    draw();
+  }).catch(function (e) { st.styling = false; toast(e.message, true); draw(); });
+}
+function styledBlob(st) {
+  var bin = atob(st.styled.image), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: st.styled.mime });
 }
 function savePhoto(b, st) {
   var big = document.createElement('canvas'); big.width = 2000; big.height = 2000;
   var blobOf = function () { return new Promise(function (resolve, reject) { try { paint(big, st); big.toBlob(function (x) { x ? resolve(x) : reject(new Error('The photo couldn\'t be made. Try another layout.')); }, 'image/jpeg', 0.92); } catch (e) { reject(new Error('One of the product photos can\'t be used here. Try again in a moment.')); } }); };
   busy = true; draw();
   var blob, slot;
-  blobOf().then(function (x) { blob = x; return call({ action: 'image_stage', mime: 'image/jpeg', size: blob.size }); }).then(function (s) {
+  (st.styled ? Promise.resolve(styledBlob(st)) : blobOf()).then(function (x) { blob = x; return call({ action: 'image_stage', mime: 'image/jpeg', size: blob.size }); }).then(function (s) {
     slot = s;
     var form = new FormData();
     s.parameters.forEach(function (p) { form.append(p.name, p.value); });
