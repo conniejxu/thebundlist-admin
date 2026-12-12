@@ -18,6 +18,9 @@
   p{margin:0 0 8px;text-wrap:pretty}
   .sub{color:var(--muted)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .list{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+  .list table{margin:6px 0}
+  .list td{padding:4px 6px 4px 0}
   .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:640px){.row{grid-template-columns:1fr}}
@@ -230,6 +233,14 @@ function home() {
       h('button', { type: 'button', class: 'kind', disabled: full, onclick: function () { go({ name: 'new', kind: 'multipack', draft: newDraft('multipack') }); } }, h('b', { text: 'Multipack' }), h('span', { class: 'sub', text: 'Several of one product, such as a pack of five.' })),
       h('button', { type: 'button', class: 'kind', disabled: full, onclick: function () { go({ name: 'new', kind: 'kit', draft: newDraft('kit') }); } }, h('b', { text: 'Build your own kit' }), h('span', { class: 'sub', text: 'Shoppers pick a set number of items for one price.' })))));
 
+  var of = S.offers || { breaks: [], gifts: [] };
+  var ofCount = of.breaks.length + of.gifts.length;
+  out.push(h('div', { class: 'card' },
+    h('div', { class: 'head' }, h('h2', { text: 'Offers' }), h('button', { type: 'button', text: ofCount ? 'Edit offers' : 'Set up offers', onclick: function () { go({ name: 'offers', draft: JSON.parse(JSON.stringify(of)) }); } })),
+    h('p', { class: 'sub', text: ofCount
+      ? [of.breaks.length ? of.breaks.length + (of.breaks.length === 1 ? ' quantity break' : ' quantity breaks') : '', of.gifts.length ? of.gifts.length + (of.gifts.length === 1 ? ' free gift' : ' free gifts') : ''].filter(Boolean).join(' and ') + ' running. Discounts apply at checkout on their own, no codes.'
+      : 'Buy more, save more on any product, and a free gift once a cart reaches an amount. Discounts apply at checkout on their own, no codes.' })));
+
   var list = h('div', { class: 'card' }, h('h2', { text: 'Your bundles' }));
   if (!S.bundles.length) list.appendChild(h('p', { class: 'sub', text: 'Nothing here yet. Your first bundle takes about a minute.' }));
   S.bundles.forEach(function (b) { list.appendChild(bundleRow(b)); });
@@ -241,12 +252,84 @@ function home() {
     h('ol', { class: 'steps' },
       h('li', null, 'New bundles start as drafts. Open one in Shopify, check the price and photos, then set it to Active.'),
       h('li', null, 'For pet sizes, add the ', h('b', { text: 'Pet size picker' }), ' block to your product page, above the size pickers. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/pet-size&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
+      h('li', null, 'For offers, add the ', h('b', { text: 'Quantity breaks and gifts' }), ' block above your buy buttons. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/offers&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
       h('li', null, 'For kits, add the ', h('b', { text: 'Kit builder' }), ' block to the kit\'s product page. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/kit-builder&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
       h('li', null, 'Sets and multipacks can go on a gift registry made with The Nestist ', info('nestist', 'The Nestist: Gift Registry is our Shopify app for gift registries. Its "Add to registry" button works on sets and multipacks, in the size the shopper picked. Kits can\'t be added to a registry yet.'), '. Add its button to the same product page.'))));
 
   out.push(h('div', { class: 'card' },
     h('div', { class: 'head' }, h('h2', { text: paid ? 'You\'re on Plus' : 'You\'re on the free plan' }), h('a', { href: planUrl(), target: '_top', text: paid ? 'Manage your plan' : 'See plans' })),
     h('p', { class: 'sub', text: paid ? 'Unlimited bundles, with no cap on bundle sales.' : 'Every feature, up to ' + S.free_limit + ' bundles. Plus is one flat price with no cap on bundle sales.' })));
+  return out;
+}
+// ---------- offers ----------
+function offersView() {
+  var d = view.draft, paid = S.plan === 'plus', cap = S.offers_free || { breaks: 1, gifts: 1 };
+  var out = [h('div', { class: 'head' }, h('div', null, h('h1', { text: 'Offers' }), h('p', { class: 'sub', text: 'Discounts apply at checkout on their own. Shoppers never type a code.' })),
+    h('button', { type: 'button', text: 'Back', onclick: function () { go({ name: 'home' }); } }))];
+  var num = function (val, min, max, step, on, label) {
+    return h('input', { type: 'number', min: min, max: max, step: step, value: val, 'aria-label': label, oninput: function (e) { on(e.target.value); } });
+  };
+  // Quantity breaks
+  var bc = h('div', { class: 'card' }, h('h2', { text: 'Quantity breaks' }),
+    h('p', { class: 'sub', text: 'Buy more, save more. Every size and color of the products you pick counts toward one total, so two small and one large still count as three.' }));
+  d.breaks.forEach(function (b, bi) {
+    var box = h('div', { class: 'list' },
+      h('label', null, 'Name shoppers see', h('input', { type: 'text', maxlength: 60, value: b.title || '', placeholder: 'Stock up and save', oninput: function (e) { b.title = e.target.value; } })),
+      h('p', null, h('b', { text: (b.p || []).length + ((b.p || []).length === 1 ? ' product' : ' products') }), ' ',
+        h('span', { class: 'sub', text: (b.names || []).slice(0, 4).join(', ') + ((b.names || []).length > 4 ? ' and more' : '') }), ' ',
+        h('button', { type: 'button', class: 'plain', text: 'Choose products', onclick: function () {
+          shopify.resourcePicker({ type: 'product', multiple: true, selectionIds: (b.p || []).map(function (id) { return { id: id }; }), filter: { variants: false } }).then(function (picked) {
+            if (!picked) return;
+            b.p = picked.map(function (x) { return x.id; }); b.names = picked.map(function (x) { return x.title; }); draw();
+          });
+        } })),
+      h('table', null, h('thead', null, h('tr', null, h('th', { text: 'Buy at least' }), h('th', { text: 'Save (%)' }), h('th', null))),
+        h('tbody', null, b.tiers.map(function (t, ti) {
+          return h('tr', null, h('td', null, num(t.q, 2, 100, 1, function (v) { t.q = Number(v); }, 'Buy at least')), h('td', null, num(t.x, 1, 90, 0.5, function (v) { t.x = Number(v); }, 'Percent off')),
+            h('td', null, b.tiers.length > 1 ? h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { b.tiers.splice(ti, 1); draw(); } }) : null));
+        }))),
+      h('div', { class: 'head' },
+        b.tiers.length < 4 ? h('button', { type: 'button', class: 'plain', text: 'Add a tier', onclick: function () { var last = b.tiers[b.tiers.length - 1] || { q: 1, x: 5 }; b.tiers.push({ q: last.q + 1, x: Math.min(90, last.x + 5) }); draw(); } }) : h('span'),
+        h('button', { type: 'button', class: 'plain', text: 'Delete this break', onclick: function () { d.breaks.splice(bi, 1); draw(); } })));
+    bc.appendChild(box);
+  });
+  var moreBreaks = paid || d.breaks.length < cap.breaks;
+  bc.appendChild(moreBreaks ? h('button', { type: 'button', text: d.breaks.length ? 'Add another break' : 'Add a quantity break', onclick: function () { d.breaks.push({ title: '', p: [], names: [], tiers: [{ q: 2, x: 10 }, { q: 3, x: 15 }] }); draw(); } })
+    : h('p', { class: 'sub' }, 'The free plan includes one quantity break. ', h('a', { href: planUrl(), target: '_top', text: 'Plus has no limit' })));
+  out.push(bc);
+  // Free gifts
+  var gc = h('div', { class: 'card' }, h('h2', { text: 'Free gift' }),
+    h('p', { class: 'sub', text: 'Once a cart reaches the amount, one of the gift is free at checkout. The product page block tells shoppers how close they are and adds the gift with one tap.' }));
+  d.gifts.forEach(function (g, gi) {
+    gc.appendChild(h('div', { class: 'list' },
+      h('label', null, 'Name shoppers see', h('input', { type: 'text', maxlength: 60, value: g.title || '', placeholder: 'a free tote', oninput: function (e) { g.title = e.target.value; } })),
+      h('p', null, h('b', { text: g.name || (g.v ? 'Gift chosen' : 'No gift chosen yet') }), ' ',
+        h('button', { type: 'button', class: 'plain', text: g.v ? 'Change gift' : 'Choose the gift', onclick: function () {
+          shopify.resourcePicker({ type: 'variant', multiple: false }).then(function (picked) {
+            if (!picked || !picked[0]) return;
+            g.v = picked[0].id; g.name = (picked[0].product && picked[0].product.title ? picked[0].product.title + ' · ' : '') + (picked[0].title || ''); draw();
+          });
+        } })),
+      h('label', null, 'When the cart reaches (' + (S.currency || 'USD') + ')', num(g.min || '', 1, 100000, 1, function (v) { g.min = Number(v); }, 'Cart amount')),
+      h('p', { class: 'hint', text: 'Counted before discounts, leaving out the gift itself.' }),
+      h('button', { type: 'button', class: 'plain', text: 'Delete this gift', onclick: function () { d.gifts.splice(gi, 1); draw(); } })));
+  });
+  var moreGifts = paid || d.gifts.length < cap.gifts;
+  gc.appendChild(moreGifts ? h('button', { type: 'button', text: d.gifts.length ? 'Add another gift' : 'Add a free gift', onclick: function () { d.gifts.push({ title: '', v: '', min: 75 }); draw(); } })
+    : h('p', { class: 'sub' }, 'The free plan includes one free gift. ', h('a', { href: planUrl(), target: '_top', text: 'Plus has no limit' })));
+  out.push(gc);
+  var save = h('button', { type: 'button', class: 'primary', text: 'Save offers', onclick: function () {
+    var bad = d.breaks.some(function (b) { return !(b.p || []).length; }) ? 'Choose products for each quantity break.' : d.gifts.some(function (g) { return !g.v || !(g.min > 0); }) ? 'Choose a gift and an amount for each free gift.' : '';
+    if (bad) { toast(bad, true); return; }
+    save.disabled = true;
+    call({ action: 'save_offers', offers: d }).then(function (r) {
+      // Keep the product names the picker gave us for next time.
+      r.offers.breaks.forEach(function (b, i) { if (d.breaks[i]) b.names = d.breaks[i].names; });
+      r.offers.gifts.forEach(function (g, i) { if (d.gifts[i]) g.name = d.gifts[i].name; });
+      S.offers = r.offers; toast('Offers saved'); go({ name: 'home' });
+    }).catch(function (e) { save.disabled = false; toast(e.message, true); });
+  } });
+  out.push(h('div', { class: 'card' }, h('div', { class: 'head' }, h('p', { class: 'sub', text: 'Offers don\'t stack with other product discounts at checkout. They do combine with order and shipping discounts.' }), save)));
   return out;
 }
 // A small "i" that opens a short explanation in place.
@@ -654,7 +737,7 @@ function savePhoto(b, st) {
 }
 
 function draw() {
-  var kids = view.name === 'new' ? newView() : view.name === 'sizes' ? sizesView() : view.name === 'photo' ? photoView() : home();
+  var kids = view.name === 'offers' ? offersView() : view.name === 'new' ? newView() : view.name === 'sizes' ? sizesView() : view.name === 'photo' ? photoView() : home();
   app.textContent = '';
   kids.forEach(function (k) { app.appendChild(k); });
   if (view.name === 'home') watch();
