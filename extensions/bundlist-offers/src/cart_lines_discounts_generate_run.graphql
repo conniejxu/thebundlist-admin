@@ -1,0 +1,20 @@
+query CartInput {
+  presentmentCurrencyRate
+  cart {
+    lines {
+      id
+      quantity
+      kit: attribute(key: "_bundlist_kit") { value }
+      gift: attribute(key: "_bundlist_gift") { value }
+      cost { amountPerQuantity { amount } }
+      merchandise {
+        __typename
+        ... on ProductVariant { id product { id } }
+      }
+    }
+  }
+  discount {
+    discountClasses
+    offers: metafield(namespace: "$app:bundlist", key: "offers") { jsonValue }
+  }
+}

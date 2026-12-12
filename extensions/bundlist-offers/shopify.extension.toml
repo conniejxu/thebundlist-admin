@@ -1,0 +1,16 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "Bundlist offers"
+handle = "bundlist-offers"
+type = "function"
+description = "Quantity breaks (buy more, save more) and free gifts over a spend or item count."
+
+  [[extensions.targeting]]
+  target = "cart.lines.discounts.generate.run"
+  input_query = "src/cart_lines_discounts_generate_run.graphql"
+  export = "cart-lines-discounts-generate-run"
+
+  [extensions.build]
+  command = ""
+  path = "dist/function.wasm"

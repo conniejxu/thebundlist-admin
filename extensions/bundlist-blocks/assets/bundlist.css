@@ -59,3 +59,17 @@
 .bundlist-kit__error:empty{display:none}
 .bundlist-hide-form form[action*="/cart/add"]:not(.bundlist-keep),.bundlist-hide-form product-form,.bundlist-hide-form .product-form__quantity,.bundlist-hide-form variant-selects,.bundlist-hide-form variant-radios{display:none!important}
 @media(prefers-reduced-motion:reduce){.bundlist-size__chip,.bundlist-kit *{transition:none!important;animation:none!important}}
+
+/* Quantity breaks and gifts */
+.bundlist-offers{margin:16px 0;display:grid;gap:10px}
+.bundlist-offers__tiers{border:0;padding:0;margin:0;display:grid;gap:8px}
+.bundlist-offers__heading{font-weight:600;margin-bottom:6px;padding:0}
+.bundlist-offers__row{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"r main price" "r save price";align-items:center;column-gap:12px;padding:12px 14px;border:1px solid rgba(0,0,0,.18);cursor:pointer;line-height:1.35}
+.bundlist-offers__row input{grid-area:r;margin:0;accent-color:var(--bundlist-accent)}
+.bundlist-offers__main{grid-area:main;font-weight:600}
+.bundlist-offers__save{grid-area:save;font-size:.88em;opacity:.75}
+.bundlist-offers__price{grid-area:price;text-align:right;white-space:nowrap}
+.bundlist-offers__price s{opacity:.55;font-size:.88em}
+.bundlist-offers__row:has(input:checked){border-color:var(--bundlist-accent);box-shadow:inset 0 0 0 1px var(--bundlist-accent)}
+.bundlist-offers__gift{margin:0;padding:10px 14px;background:rgba(0,0,0,.04);font-size:.95em}
+.bundlist-offers__giftbtn{margin-left:4px;font:inherit;font-weight:600;padding:6px 12px;border:0;background:var(--bundlist-accent);color:var(--bundlist-on-accent);cursor:pointer}

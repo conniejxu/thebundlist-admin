@@ -1,0 +1,45 @@
+{%- comment -%} Product page block: quantity breaks ("buy more, save more") and free gift progress, set up in The Bundlist. Place it above the buy buttons. {%- endcomment -%}
+{%- assign bl_tiers = product.metafields.bundlist.tiers.value -%}
+{%- assign bl_gifts = shop.metafields.bundlist.gifts.value -%}
+{%- if bl_tiers.tiers.size > 0 or bl_gifts.size > 0 -%}
+  <div class="bundlist-offers"
+    style="--bundlist-accent:{{ block.settings.accent }};--bundlist-on-accent:{{ block.settings.on_accent }}"
+    data-money="{{ shop.money_format | escape }}"
+    data-gift-label="{{ block.settings.gift_label | default: 'Add my free gift' | escape }}"
+    {{ block.shopify_attributes }}>
+    {%- if bl_tiers.tiers.size > 0 -%}
+      <fieldset class="bundlist-offers__tiers">
+        <legend class="bundlist-offers__heading">{{ block.settings.heading | default: bl_tiers.t | default: 'Buy more, save more' | escape }}</legend>
+        <div data-bundlist-tier-list></div>
+      </fieldset>
+    {%- endif -%}
+    <p class="bundlist-offers__gift" role="status" aria-live="polite" hidden></p>
+    <script type="application/json" data-bundlist-offers>
+      {
+        "tiers": {{ bl_tiers.tiers | json }},
+        "gifts": {{ bl_gifts | json }},
+        "price": {{ product.selected_or_first_available_variant.price | json }}
+      }
+    </script>
+  </div>
+  <link rel="stylesheet" href="{{ 'bundlist.css' | asset_url }}">
+  <script src="{{ 'bundlist-offers.js' | asset_url }}" defer></script>
+{%- elsif request.design_mode -%}
+  <div class="bundlist-hint" {{ block.shopify_attributes }}>
+    Quantity breaks and free gifts show here once you set them up under Offers in The Bundlist app.
+  </div>
+  <link rel="stylesheet" href="{{ 'bundlist.css' | asset_url }}">
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Quantity breaks and gifts",
+  "target": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "info": "Leave empty to use the offer's name." },
+    { "type": "text", "id": "gift_label", "label": "Free gift button", "default": "Add my free gift" },
+    { "type": "color", "id": "accent", "label": "Selected row", "default": "#1F1F1F" },
+    { "type": "color", "id": "on_accent", "label": "Text on selected row", "default": "#FFFFFF" }
+  ]
+}
+{% endschema %}

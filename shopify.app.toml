@@ -9,7 +9,7 @@ embedded = true
 [access_scopes]
 # write_products: make the bundle products, set their prices, photos, and the app's own metafields.
 # write_cart_transforms: switch on the kit price function. No customer or order data is read.
-scopes = "read_products,write_products,read_cart_transforms,write_cart_transforms"
+scopes = "read_products,write_products,read_cart_transforms,write_cart_transforms,write_discounts"
 use_legacy_install_flow = false
 
 [auth]
