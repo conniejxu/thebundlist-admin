@@ -1,3 +1,9 @@
 # The Bundlist
 
 The app page for The Bundlist, a Shopify app for sets, multipacks, and build-your-own kits. It opens inside Shopify admin.
+
+## Single-store copies
+
+`fe.html` is the page for "Bundlist: Fur Elise" (Dev Dashboard app 461620019201), a private copy installed only on Fur Elise Pets. It is `index.html` with one change, the `shopify-api-key` on line 7. After any edit to `index.html`, rebuild it:
+
+    sed '7s/1e86451679ac0598dfcb00e49cc7d984/57ea5aaf512df8b4e83e1920605b146c/' index.html > fe.html
