@@ -98,6 +98,8 @@
   .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
   .info{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #8c9196;font-size:11px;font-weight:700;color:var(--muted);background:#fff;padding:0;min-height:0;vertical-align:middle}
   .note{display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fafafa;color:var(--muted);font-size:13px}
+  label.check{display:flex;align-items:center;gap:8px;font-weight:600;margin:4px 0 0}
+  label.check input{width:auto;margin:0}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -241,6 +243,11 @@ function home() {
       ? [of.breaks.length ? of.breaks.length + (of.breaks.length === 1 ? ' quantity break' : ' quantity breaks') : '', of.gifts.length ? of.gifts.length + (of.gifts.length === 1 ? ' free gift' : ' free gifts') : ''].filter(Boolean).join(' and ') + ' running. Discounts apply at checkout on their own, no codes.'
       : 'Buy more, save more on any product, and a free gift once a cart reaches an amount. Discounts apply at checkout on their own, no codes.' })));
 
+  if (S.supplier_sets > 0) out.push(h('div', { class: 'card' },
+    h('div', { class: 'head' }, h('h2', null, 'Sets from your supplier ', info('collective-copy', COLLECTIVE_INFO)),
+      h('button', { type: 'button', class: 'primary', text: 'See shared sets', onclick: function () { go({ name: 'supplier' }); } })),
+    h('p', { class: 'sub', text: S.supplier_sets + (S.supplier_sets === 1 ? ' set is' : ' sets are') + ' ready to copy, built from the products you import from your supplier.' })));
+
   var list = h('div', { class: 'card' }, h('h2', { text: 'Your bundles' }));
   if (!S.bundles.length) list.appendChild(h('p', { class: 'sub', text: 'Nothing here yet. Your first bundle takes about a minute.' }));
   S.bundles.forEach(function (b) { list.appendChild(bundleRow(b)); });
@@ -256,11 +263,68 @@ function home() {
       h('li', null, 'For kits, add the ', h('b', { text: 'Kit builder' }), ' block to the kit\'s product page. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/kit-builder&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
       h('li', null, 'Sets and multipacks can go on a gift registry made with The Nestist ', info('nestist', 'The Nestist: Gift Registry is our Shopify app for gift registries. Its "Add to registry" button works on sets and multipacks, in the size the shopper picked. Kits can\'t be added to a registry yet.'), '. Add its button to the same product page.'))));
 
+  out.push(pricesCard());
+
   out.push(h('div', { class: 'card' },
     h('div', { class: 'head' }, h('h2', { text: paid ? 'You\'re on Plus' : 'You\'re on the free plan' }), h('a', { href: planUrl(), target: '_top', text: paid ? 'Manage your plan' : 'See plans' })),
     h('p', { class: 'sub', text: paid ? 'Unlimited bundles, with no cap on bundle sales.' : 'Every feature, up to ' + S.free_limit + ' bundles. Plus is one flat price with no cap on bundle sales.' })));
   return out;
 }
+// ---------- prices and Shopify Collective ----------
+function pricesCard() {
+  var st = S.settings, share = view.share != null ? view.share : (st.share_with || []).join(', ');
+  var save = function (patch, done) {
+    if (busy) return;
+    busy = true;
+    var next = { pet_sizes: st.pet_sizes, follow_prices: st.follow_prices, share_with: st.share_with || [] };
+    Object.keys(patch).forEach(function (k) { next[k] = patch[k]; });
+    call({ action: 'save_settings', settings: next }).then(function (x) { busy = false; S.settings = x.settings; view.share = null; toast(done); draw(); }).catch(fail);
+  };
+  return h('div', { class: 'card' },
+    h('h2', { text: 'Prices and sharing' }),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.follow_prices !== false, onchange: function (e) { save({ follow_prices: e.target.checked }, e.target.checked ? 'Bundle prices now follow their parts' : 'Bundle prices stay as they are'); } }),
+      ' Keep bundle prices in step with their parts'),
+    h('p', { class: 'sub', text: 'When a part\'s price changes, the bundle\'s price and crossed-out price move with it, including changes your Shopify Collective supplier makes.' }),
+    h('div', { class: 'actions' }, h('button', { type: 'button', disabled: busy, text: 'Update prices now', onclick: function () {
+      if (busy) return; busy = true;
+      call({ action: 'reprice' }).then(function (x) { busy = false; toast(x.bundles ? x.bundles + (x.bundles === 1 ? ' bundle' : ' bundles') + ' updated' : 'Every bundle is already in step'); }).catch(fail);
+    } })),
+    h('label', null, h('span', null, 'Let these stores copy your sets ', info('collective-share', COLLECTIVE_INFO + ' Name your Collective retailers here and they can copy your sets and kits in their own Bundlist.')),
+      h('input', { type: 'text', value: share, placeholder: 'yourretailer.myshopify.com', oninput: function (e) { view.share = e.target.value; } })),
+    h('p', { class: 'sub', text: 'Use each store\'s myshopify.com address, separated by commas. They need The Bundlist too.' }),
+    h('div', { class: 'actions' }, h('button', { type: 'button', disabled: busy || view.share == null, text: 'Save stores', onclick: function () {
+      save({ share_with: String(view.share || '').split(/[\s,]+/).filter(Boolean) }, 'Stores saved');
+    } })));
+}
+function supplierView() {
+  var out = [h('div', { class: 'head' }, h('div', null, h('h1', { text: 'Sets from your supplier' }),
+      h('p', { class: 'sub', text: 'Each copy is built from the products you import through Shopify Collective, so stock and orders go to your supplier as usual.' })),
+    h('button', { type: 'button', text: 'Back', onclick: function () { go({ name: 'home' }); } }))];
+  if (!view.list) {
+    call({ action: 'supplier_sets' }).then(function (x) { view.list = x.suppliers; draw(); }).catch(fail);
+    out.push(h('div', { class: 'card' }, h('p', { class: 'sub', text: 'Loading shared sets…' })));
+    return out;
+  }
+  if (!view.list.length) out.push(h('div', { class: 'card' }, h('p', { class: 'sub', text: 'No store has shared its sets with you yet.' })));
+  view.list.forEach(function (sup) {
+    var c = h('div', { class: 'card' }, h('h2', { text: sup.name || sup.shop }));
+    sup.bundles.forEach(function (b) {
+      c.appendChild(h('div', { class: 'bundle' }, b.image ? h('img', { class: 'thumb', src: b.image + (b.image.indexOf('?') > -1 ? '&' : '?') + 'width=128', alt: '' }) : h('div', { class: 'thumb' }), h('div', null,
+        h('div', { class: 'head' }, h('h3', { text: b.title }), h('span', { class: 'pill', text: KIND[b.kind] })),
+        h('p', { class: 'sub', text: (b.parts || []).join(', ') }),
+        view.copyErr && view.copyErr.id === b.id ? h('p', { class: 'err', text: view.copyErr.msg }) : null,
+        h('div', { class: 'actions' }, b.copied ? h('span', { class: 'pill good', text: 'Copied' }) : h('button', { type: 'button', class: 'primary', disabled: busy, text: 'Copy to my store', onclick: function () {
+          if (busy) return; busy = true; view.copyErr = null;
+          call({ action: 'copy_from_supplier', supplier: sup.shop, id: b.id }).then(function (x) {
+            busy = false; toast(x.bundle.title + ' copied as a draft'); return load().then(function () { go({ name: 'home' }); });
+          }).catch(function (e) { busy = false; view.copyErr = { id: b.id, msg: e.message }; draw(); });
+        } })))));
+    });
+    out.push(c);
+  });
+  return out;
+}
+
 // ---------- offers ----------
 function offersView() {
   var d = view.draft, paid = S.plan === 'plus', cap = S.offers_free || { breaks: 1, gifts: 1 };
@@ -338,6 +402,8 @@ function info(key, text) {
   var btn = h('button', { type: 'button', class: 'info', 'aria-label': 'What is this?', 'aria-expanded': String(open), text: 'i', onclick: function () { view.info = open ? null : key; draw(); } });
   return open ? h('span', null, btn, h('span', { class: 'note', role: 'note', text: text })) : btn;
 }
+var COLLECTIVE_INFO = 'Shopify Collective lets a store sell another store\'s products, with orders sent to that store to ship. It doesn\'t carry bundles over, so each store builds its own from the products it imports.';
+function collectivePill() { return h('span', { class: 'pill', title: 'Imported through Shopify Collective. Its price follows your supplier.', text: 'From Collective' }); }
 function planUrl() { return 'https://admin.shopify.com/store/' + storeHandle() + '/charges/' + APP_HANDLE + '/pricing_plans'; }
 
 // ---------- new bundle ----------
@@ -354,7 +420,7 @@ function fullPrice(d) {
 }
 function partCard(d, p, kind) {
   var body = h('div', null,
-    h('div', { class: 'head' }, h('h3', { text: p.title }),
+    h('div', { class: 'head' }, h('h3', null, p.title, p.collective ? [' ', collectivePill()] : null),
       h('button', { type: 'button', class: 'plain quiet', text: 'Remove', onclick: function () { d.parts = d.parts.filter(function (x) { return x !== p; }); draw(); } })),
     h('label', { class: 'inline qty' }, 'How many', h('input', { type: 'number', min: kind === 'multipack' ? 2 : 1, max: 100, value: p.quantity, onchange: function (e) { p.quantity = Math.max(kind === 'multipack' ? 2 : 1, Math.min(100, Math.floor(Number(e.target.value) || 1))); draw(); } })));
   p.options.forEach(function (o) {
@@ -375,7 +441,7 @@ function partCard(d, p, kind) {
   return h('div', { class: 'part' }, p.image ? h('img', { src: p.image + (p.image.indexOf('?') > -1 ? '&' : '?') + 'width=96', alt: '' }) : h('div'), body);
 }
 function toPart(info) {
-  return { product_id: info.id, title: info.title, image: info.image, min: info.min, quantity: 1, is_bundle: info.is_bundle,
+  return { product_id: info.id, title: info.title, image: info.image, min: info.min, quantity: 1, is_bundle: info.is_bundle, collective: !!info.collective,
     options: info.options.map(function (o) { return { id: o.id, name: o.name, values: o.values, picked: o.values.slice(), label: '' }; }) };
 }
 function pricingBox(d, kind) {
@@ -402,7 +468,7 @@ function newView() {
     c.appendChild(h('h3', { text: 'Products shoppers can pick from' }));
     d.products.forEach(function (p) {
       c.appendChild(h('div', { class: 'part' }, p.image ? h('img', { src: p.image + (p.image.indexOf('?') > -1 ? '&' : '?') + 'width=96', alt: '' }) : h('div'),
-        h('div', { class: 'head' }, h('h3', { text: p.title }), h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { d.products = d.products.filter(function (x) { return x !== p; }); draw(); } }))));
+        h('div', { class: 'head' }, h('h3', null, p.title, p.collective ? [' ', collectivePill()] : null), h('button', { type: 'button', class: 'plain', text: 'Remove', onclick: function () { d.products = d.products.filter(function (x) { return x !== p; }); draw(); } }))));
     });
     c.appendChild(h('button', { type: 'button', text: d.products.length ? 'Add more products' : 'Pick products', onclick: function () {
       pickProducts(true).then(function (list) {
@@ -737,7 +803,7 @@ function savePhoto(b, st) {
 }
 
 function draw() {
-  var kids = view.name === 'offers' ? offersView() : view.name === 'new' ? newView() : view.name === 'sizes' ? sizesView() : view.name === 'photo' ? photoView() : home();
+  var kids = view.name === 'supplier' ? supplierView() : view.name === 'offers' ? offersView() : view.name === 'new' ? newView() : view.name === 'sizes' ? sizesView() : view.name === 'photo' ? photoView() : home();
   app.textContent = '';
   kids.forEach(function (k) { app.appendChild(k); });
   if (view.name === 'home') watch();
