@@ -26,7 +26,7 @@
   @media(max-width:640px){.row{grid-template-columns:1fr}}
   label{display:grid;gap:4px;margin:10px 0;font-weight:500;align-content:start}
   .hint{font-weight:400;color:var(--muted);font-size:13px}
-  input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid #c9cccf;border-radius:8px;background:#fff;color:var(--ink);width:100%;min-height:36px}
+  input[type=text],input[type=number],input[type=date],select{font:inherit;padding:8px 10px;border:1px solid #c9cccf;border-radius:8px;background:#fff;color:var(--ink);width:100%;min-height:36px}
   input[type=color]{width:44px;height:32px;padding:2px;border:1px solid #8c9196;border-radius:8px;background:#fff}
   .check{display:inline-flex;gap:6px;align-items:center;font-weight:400;margin:0}
   button{font:inherit;font-weight:600;border-radius:8px;padding:7px 12px;border:1px solid #8c9196;background:#fff;color:var(--ink);cursor:pointer;min-height:36px}
@@ -241,7 +241,7 @@ function home() {
     h('div', { class: 'head' }, h('h2', { text: 'Offers' }), h('button', { type: 'button', text: ofCount ? 'Edit offers' : 'Set up offers', onclick: function () { go({ name: 'offers', draft: JSON.parse(JSON.stringify(of)) }); } })),
     h('p', { class: 'sub', text: ofCount
       ? [of.breaks.length ? of.breaks.length + (of.breaks.length === 1 ? ' quantity break' : ' quantity breaks') : '', of.gifts.length ? of.gifts.length + (of.gifts.length === 1 ? ' free gift' : ' free gifts') : ''].filter(Boolean).join(' and ') + ' running. Discounts apply at checkout on their own, no codes.'
-      : 'Buy more, save more on any product, and a free gift once a cart reaches an amount. Discounts apply at checkout on their own, no codes.' })));
+      : 'Buy more, save more on any product, and a free gift once a cart earns it. Discounts apply at checkout on their own, no codes.' })));
 
   if (S.supplier_sets > 0) out.push(h('div', { class: 'card' },
     h('div', { class: 'head' }, h('h2', null, 'Sets from your supplier ', info('collective-copy', COLLECTIVE_INFO)),
@@ -260,6 +260,7 @@ function home() {
       h('li', null, 'New bundles start as drafts. Open one in Shopify, check the price and photos, then set it to Active.'),
       h('li', null, 'For pet sizes, add the ', h('b', { text: 'Pet size picker' }), ' block to your product page, above the size pickers. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/pet-size&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
       h('li', null, 'For offers, add the ', h('b', { text: 'Quantity breaks and gifts' }), ' block above your buy buttons. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/offers&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
+      h('li', null, 'For free gifts that add themselves, turn on ', h('b', { text: 'Automatic free gifts' }), '. ', h('a', { href: 'https://admin.shopify.com/store/' + storeHandle() + '/themes/current/editor?context=apps&activateAppId=' + S.client_id + '/gift-embed', target: '_top', text: 'Turn it on in the theme editor' })),
       h('li', null, 'For kits, add the ', h('b', { text: 'Kit builder' }), ' block to the kit\'s product page. ', h('a', { href: editor + '&addAppBlockId=' + S.client_id + '/kit-builder&target=mainSection', target: '_top', text: 'Add it in the theme editor' })),
       h('li', null, 'Sets and multipacks can go on a gift registry made with The Nestist ', info('nestist', 'The Nestist: Gift Registry is our Shopify app for gift registries. Its "Add to registry" button works on sets and multipacks, in the size the shopper picked. Kits can\'t be added to a registry yet.'), '. Add its button to the same product page.'))));
 
@@ -363,7 +364,7 @@ function offersView() {
   out.push(bc);
   // Free gifts
   var gc = h('div', { class: 'card' }, h('h2', { text: 'Free gift' }),
-    h('p', { class: 'sub', text: 'Once a cart reaches the amount, one of the gift is free at checkout. The product page block tells shoppers how close they are and adds the gift with one tap.' }));
+    h('p', { class: 'sub', text: 'Once a cart earns it, one of the gift is free at checkout. Pick an amount to reach, products or bundles to buy, or both.' }));
   d.gifts.forEach(function (g, gi) {
     gc.appendChild(h('div', { class: 'list' },
       h('label', null, 'Name shoppers see', h('input', { type: 'text', maxlength: 60, value: g.title || '', placeholder: 'a free tote', oninput: function (e) { g.title = e.target.value; } })),
@@ -374,16 +375,31 @@ function offersView() {
             g.v = picked[0].id; g.name = (picked[0].product && picked[0].product.title ? picked[0].product.title + ' · ' : '') + (picked[0].title || ''); draw();
           });
         } })),
-      h('label', null, 'When the cart reaches (' + (S.currency || 'USD') + ')', num(g.min || '', 1, 100000, 1, function (v) { g.min = Number(v); }, 'Cart amount')),
-      h('p', { class: 'hint', text: 'Counted before discounts, leaving out the gift itself.' }),
+      h('label', null, 'When the cart reaches (' + (S.currency || 'USD') + ')', num(g.min || '', 1, 100000, 1, function (v) { g.min = Number(v) || 0; }, 'Cart amount')),
+      h('p', { class: 'hint', text: 'Counted before discounts, leaving out the gift itself. Leave it empty to go by products only.' }),
+      h('p', null, h('b', { text: (g.p || []).length ? 'Or when they buy ' + (g.p.length === 1 ? 'this product or bundle' : 'any of these ' + g.p.length) : 'Or when they buy certain products' }), ' ',
+        h('span', { class: 'sub', text: (g.names || []).slice(0, 4).join(', ') + ((g.names || []).length > 4 ? ' and more' : '') }), ' ',
+        h('button', { type: 'button', class: 'plain', text: (g.p || []).length ? 'Change products' : 'Choose products or bundles', onclick: function () {
+          shopify.resourcePicker({ type: 'product', multiple: 50, selectionIds: (g.p || []).map(function (id) { return { id: id }; }), filter: { variants: false } }).then(function (picked) {
+            if (!picked) return;
+            g.p = picked.map(function (x) { return x.id; }); g.names = picked.map(function (x) { return x.title; });
+            g.q = g.p.length ? g.q || 1 : 0; draw();
+          });
+        } }), ' ', (g.p || []).length ? h('button', { type: 'button', class: 'plain', text: 'Clear', onclick: function () { g.p = []; g.names = []; g.q = 0; draw(); } }) : null),
+      (g.p || []).length ? h('label', null, 'How many of them', num(g.q || 1, 1, 100, 1, function (v) { g.q = Math.max(1, Math.round(Number(v)) || 1); }, 'How many of them')) : null,
+      h('label', null, 'First day (optional)', h('input', { type: 'date', value: g.from || '', onchange: function (e) { g.from = e.target.value; } })),
+      h('label', null, 'Last day (optional)', h('input', { type: 'date', value: g.to || '', onchange: function (e) { g.to = e.target.value; } })),
+      h('p', { class: 'hint', text: 'Whole days in your store\'s time zone. Both days count.' }),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: g.auto === true, onchange: function (e) { g.auto = e.target.checked; } }), 'Add it to the cart automatically'),
+      h('p', { class: 'hint', text: 'Turn on Automatic free gifts in your theme first. If a shopper takes the gift out, we leave it out. If the cart no longer earns it, we take it out for them.' }),
       h('button', { type: 'button', class: 'plain', text: 'Delete this gift', onclick: function () { d.gifts.splice(gi, 1); draw(); } })));
   });
   var moreGifts = paid || d.gifts.length < cap.gifts;
-  gc.appendChild(moreGifts ? h('button', { type: 'button', text: d.gifts.length ? 'Add another gift' : 'Add a free gift', onclick: function () { d.gifts.push({ title: '', v: '', min: 75 }); draw(); } })
+  gc.appendChild(moreGifts ? h('button', { type: 'button', text: d.gifts.length ? 'Add another gift' : 'Add a free gift', onclick: function () { d.gifts.push({ title: '', v: '', min: 75, p: [], names: [], q: 0, from: '', to: '', auto: true }); draw(); } })
     : h('p', { class: 'sub' }, 'The free plan includes one free gift. ', h('a', { href: planUrl(), target: '_top', text: 'Plus has no limit' })));
   out.push(gc);
   var save = h('button', { type: 'button', class: 'primary', text: 'Save offers', onclick: function () {
-    var bad = d.breaks.some(function (b) { return !(b.p || []).length; }) ? 'Choose products for each quantity break.' : d.gifts.some(function (g) { return !g.v || !(g.min > 0); }) ? 'Choose a gift and an amount for each free gift.' : '';
+    var bad = d.breaks.some(function (b) { return !(b.p || []).length; }) ? 'Choose products for each quantity break.' : d.gifts.some(function (g) { return !g.v || !(g.min > 0 || (g.p || []).length); }) ? 'Choose a gift, and an amount or products, for each free gift.' : d.gifts.some(function (g) { return g.from && g.to && g.to < g.from; }) ? 'A gift\'s last day can\'t come before its first.' : '';
     if (bad) { toast(bad, true); return; }
     save.disabled = true;
     call({ action: 'save_offers', offers: d }).then(function (r) {
